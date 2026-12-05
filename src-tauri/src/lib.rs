@@ -217,8 +217,8 @@ impl AppState {
 ///
 /// Mitigation, only in that exact broken shape: pin libglvnd to Mesa's vendor
 /// JSON so `libEGL_nvidia` is never loaded into the process. This is a no-op on
-/// a real NVIDIA machine, on a machine with no NVIDIA vendor file, on macOS, and
-/// on the Windows portable build (WebView2, compiled out entirely). Set
+/// a real NVIDIA machine, on a machine with no NVIDIA vendor file, and on the
+/// Windows portable build (WebView2, compiled out entirely). Set
 /// `RECALLSTACK_NO_EGL_VENDOR_PIN=1`, or any `__EGL_VENDOR_LIBRARY_*` var, to
 /// opt out.
 /// Pure decision for [`pin_egl_vendor_if_stale_nvidia`]: pin only when NVIDIA has

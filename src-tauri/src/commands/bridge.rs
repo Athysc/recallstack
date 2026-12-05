@@ -613,7 +613,7 @@ pub struct ClipboardImage {
 // webview does not surface pasted images through the DOM `paste` event on
 // WebKitGTK, and arboard's Wayland image support is unreliable — so on Linux
 // this shells out to wl-clipboard / xclip (the de-facto standard tools) first,
-// then falls back to arboard for Windows / macOS / X11.
+// then falls back to arboard for Windows / X11.
 #[tauri::command(async)]
 pub fn read_clipboard_image() -> Result<Option<ClipboardImage>, String> {
     logged("read_clipboard_image", || {

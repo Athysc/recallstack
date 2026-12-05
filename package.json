@@ -31,9 +31,7 @@
     "build:linux": "tauri build --no-bundle -- --locked",
     "build:linux:appimage": "node scripts/build-linux-appimage.mjs",
     "package:linux:tar": "node scripts/package-release.mjs linux-tar",
-    "package:linux:appimage": "node scripts/package-release.mjs linux-appimage",
-    "build:macos:app": "tauri build --target universal-apple-darwin --bundles app --ci --no-sign -- --locked",
-    "package:macos:app": "node scripts/package-release.mjs macos-app"
+    "package:linux:appimage": "node scripts/package-release.mjs linux-appimage"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.3",

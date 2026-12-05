@@ -5,7 +5,7 @@ test-only embedded WebDriver. It copies `fixtures/workspace` to an ignored tempo
 so note edits never mutate the committed fixture.
 
 The embedded server does not require `tauri-driver`, `WebKitWebDriver`, or an
-Edge-driver installation, and supports Linux, Windows, and macOS. Linux still
+Edge-driver installation, and supports Linux and Windows. Linux still
 requires a graphical display; in headless CI run the command through `xvfb-run`.
 Both Rust plugins and their permissions are enabled only by the `e2e` Cargo
 feature and the dedicated `tauri.e2e.conf.json` overlay.
@@ -30,7 +30,7 @@ test development; the default six-minute duration is the regression test.
 
 `npm run verify:frontend` also runs this suite when Linux and `xvfb-run` are
 available; otherwise it prints an explicit skip and leaves the native gate to
-the dedicated Linux CI workflow. This keeps ordinary Windows/macOS release
+the dedicated Linux CI workflow. This keeps ordinary Windows release
 verification valid when the required Linux display tooling is unavailable.
 
 The suite does not use pixel-by-pixel baseline matching. It verifies exact

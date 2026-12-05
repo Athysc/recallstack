@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Removed
+
+- macOS builds are discontinued. The `build:macos:app` / `package:macos:app` scripts, the `macos-app` packaging mode, the macOS release CI job, `packaging/macos/`, the `.icns` icon and the macOS install/build documentation were removed. Windows and Linux builds are unchanged.
+
 ### Fixed
 
 - Clicking an `http://` or `https://` link in the rendered preview (and README/changelog dialogs) now opens it in the system default browser instead of inside the app window; internal and anchor links are unchanged.

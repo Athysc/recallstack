@@ -17,7 +17,6 @@ const appImagePkgconfShim = await readFile(resolve(root, "scripts/appimage-tools
 const windowsIdlePerformanceRunner = await readFile(resolve(root, "scripts/run-windows-idle-performance.mjs"), "utf8");
 const releasePerformanceSpec = await readFile(resolve(root, "tests/e2e/specs/release-performance.e2e.mjs"), "utf8");
 const windowsReadme = await readFile(resolve(root, "packaging/windows/README.txt"), "utf8");
-const macosReadme = await readFile(resolve(root, "packaging/macos/README.txt"), "utf8");
 const packageScript = await readFile(resolve(root, "scripts/package-release.mjs"), "utf8");
 
 assert.equal(tauri.productName, "RecallStack");
@@ -44,13 +43,6 @@ assert.match(packageScript, /portable\/changes\.md/);
 assert.match(packageScript, /themes\.json/);
 assert.match(windowsReadme, /No installation or administrator access is required/);
 assert.match(windowsReadme, /WebView2 Evergreen Runtime/);
-assert.match(packageJson.scripts["build:macos:app"], /universal-apple-darwin/);
-assert.match(packageJson.scripts["build:macos:app"], /--bundles app/);
-assert.doesNotMatch(packageJson.scripts["build:macos:app"], /dmg|pkg|installer/i);
-assert.match(packageJson.scripts["package:macos:app"], /macos-app/);
-assert.match(packageScript, /RecallStack\.app/);
-assert.match(macosReadme, /quarantine/i);
-assert.match(macosReadme, /xattr -cr/);
 assert.match(workflow, /workflow_dispatch/);
 assert.doesNotMatch(workflow, /^\s+push:/m, "release artifacts must not publish automatically from a push");
 assert.match(workflow, /actions\/checkout@v6/);
@@ -64,7 +56,6 @@ assert.doesNotMatch(
 );
 assert.match(workflow, /runs-on: windows-2022/);
 assert.match(workflow, /runs-on: ubuntu-22\.04/);
-assert.match(workflow, /runs-on: macos-15/);
 assert.equal(packageJson.scripts["test:release:performance"], "node scripts/run-release-performance.mjs");
 assert.equal(packageJson.scripts["build:linux:appimage"], "node scripts/build-linux-appimage.mjs");
 assert.match(linuxAppImageRunner, /RECALLSTACK_APPIMAGE_GDK_PIXBUF_COMPAT/);
@@ -85,8 +76,8 @@ assert.match(workflow, /performance-results\/windows\.json/);
 assert.match(workflow, /performance-results\/linux\.json/);
 assert.equal(
   workflow.match(/npm run release:verify/g)?.length,
-  3,
-  "Every Windows, Linux, and macOS release job must run release:verify",
+  2,
+  "Every Windows and Linux release job must run release:verify",
 );
 assert.match(frontendWorkflow, /noto-fonts noto-fonts-emoji/);
 assert.match(frontendE2eSpec, /verifyLayoutAtAllSizes/);
@@ -101,12 +92,10 @@ await Promise.all([
   "CHANGELOG.md",
   "packaging/arch/PKGBUILD.template",
   "packaging/linux/com.recallstack.desktop.desktop",
-  "packaging/macos/README.txt",
   "portable/readme.md",
   "portable/changes.md",
   "src-tauri/icons/icon.png",
   "src-tauri/icons/icon.ico",
-  "src-tauri/icons/icon.icns",
 ].map((path) => access(resolve(root, path))));
 
-console.log("Release configuration verified: portable Windows/Linux/macOS artifacts, native Windows/Linux/macOS CI, icons, metadata, and documentation present.");
+console.log("Release configuration verified: portable Windows/Linux artifacts, native Windows/Linux CI, icons, metadata, and documentation present.");

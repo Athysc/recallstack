@@ -85,13 +85,8 @@ pub fn append_entry(directory: &Path, context: &str, message: &str) {
 /// The directory beside the running executable — the same place
 /// `portable_read_text_from()` (`commands/bridge.rs`) reads sidecar files
 /// from. `None` if `current_exe()` or its parent can't be determined; never
-/// panics.
-///
-/// On macOS this resolves to `RecallStack.app/Contents/MacOS/`, which can be
-/// read-only once installed/notarized/Gatekeeper-translocated — that's a
-/// real limitation of "beside the exe" on that platform specifically (see
-/// task_20260815_0003's report), handled here only by `append_entry`'s
-/// best-effort behavior: the write is silently skipped rather than failing.
+/// panics. If that directory is read-only, `append_entry`'s best-effort
+/// behavior silently skips the write rather than failing.
 pub fn exe_directory() -> Option<PathBuf> {
     std::env::current_exe().ok()?.parent().map(Path::to_path_buf)
 }

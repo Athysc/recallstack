@@ -408,7 +408,7 @@ import { readDocumentListingPreference } from "../app/preferences";
       catch (error) { console.warn('Could not reopen RecallStack workspace', error); return null; }
     },
     // Absolute, OS-native workspace root path as returned by the Rust backend
-    // (backslashes on Windows, forward slashes on macOS/Linux) — set whenever a
+    // (backslashes on Windows, forward slashes on Linux) — set whenever a
     // workspace is opened. This is the ground truth for reconstructing full file
     // paths; do not re-derive it from location.href or ask the user to type it.
     workspaceRootPath() { return localStorage.getItem(savedPathKey) || null; },
@@ -427,7 +427,7 @@ import { readDocumentListingPreference } from "../app/preferences";
     // holds no image.
     // Reads an image off the OS clipboard through the Rust command, which shells
     // out to wl-clipboard / xclip on Linux (arboard's Wayland image support is
-    // unreliable) and uses arboard on Windows/macOS. Returns null when the
+    // unreliable) and uses arboard on Windows. Returns null when the
     // clipboard has no image. `format: "encoded"` => `bytes` is a ready PNG;
     // `format: "rgba"` => raw RGBA needing `width`/`height`.
     readClipboardImage() {

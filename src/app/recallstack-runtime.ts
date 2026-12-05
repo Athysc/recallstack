@@ -2621,7 +2621,7 @@ type TaskLocation = {
   // through Tauri's clipboard-manager plugin (X11/Wayland directly) instead of
   // navigator.clipboard.writeText(), which on WebKitGTK logs a harmless-looking
   // but noisy "Gdk-WARNING: Error writing selection data: Broken pipe" whenever a
-  // clipboard-history tool reads it. On Windows/macOS the webview's own
+  // clipboard-history tool reads it. On Windows the webview's own
   // navigator.clipboard works reliably and the plugin path (arboard) can reject
   // when the OS clipboard is momentarily locked by another process, so we prefer
   // navigator.clipboard there and only fall back to the plugin.
@@ -7691,9 +7691,9 @@ type TaskLocation = {
   // dragDropEnabled is a window-level setting (tauri.conf.json), not scoped to
   // any one element: when true, real OS file drags are intercepted by the
   // native webview layer before they ever reach the DOM as HTML5
-  // dataTransfer/File objects — confirmed for all three desktop backends
+  // dataTransfer/File objects — confirmed for both desktop backends
   // (WebView2's own IDropTarget on Windows, WebKitGTK's drag-drop signals on
-  // Linux, WKWebView's drag session on macOS), not just a Windows quirk. It
+  // Linux), not just a Windows quirk. It
   // has to be true globally to get real paths at all on Windows (WebView2
   // never exposes a real filesystem path through the standard HTML5 File
   // object's non-standard `.path`, unlike some other webviews). Tauri's own

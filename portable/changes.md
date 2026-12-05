@@ -4,6 +4,12 @@
 
 ## 2026-12-04
 
+### macOS builds discontinued
+
+RecallStack is no longer built or packaged for macOS. The macOS release job,
+build scripts, packaging files and install instructions were removed. Windows
+portable and Linux (tarball, AppImage, Arch) builds are unchanged.
+
 ### Show non-markdown files
 
 Settings has a new **Show Non-Markdown Files** tile, on by default. While it is

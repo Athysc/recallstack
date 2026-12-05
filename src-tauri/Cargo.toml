@@ -17,7 +17,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-# Direct use for read_clipboard_image (Windows/macOS/X11 fallback). Already in
+# Direct use for read_clipboard_image (Windows/X11 fallback). Already in
 # the tree transitively via tauri-plugin-clipboard-manager.
 arboard = "3"
 chrono = { version = "0.4", features = ["serde"] }
