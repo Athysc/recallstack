@@ -10,7 +10,8 @@ use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Component, Path, PathBuf};
-use std::sync::Arc;
+use parking_lot::RwLock;
+use std::sync::{Arc, LazyLock};
 use std::time::{Duration, Instant, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_dialog::DialogExt;
@@ -220,24 +221,120 @@ fn relative_from_workspace(root: &Path, path: &Path) -> Result<String, String> {
         .pipe(Ok)
 }
 
-/// Editable note documents: Markdown, SQL and PowerShell (5.1 / 7) scripts.
-const NOTE_EXTENSIONS: [&str; 5] = ["md", "sql", "ps1", "psm1", "psd1"];
+/// Non-Markdown text documents listed and indexed next to Markdown while
+/// "Show non-markdown files" is on. Mirrors the frontend's
+/// `DEFAULT_EXTRA_DOCUMENT_EXTENSIONS` (src/features/editor/document-kind.ts).
+/// PowerShell 5.1 and 7 share ps1/psm1/psd1; `.config` is the .NET XML convention.
+const DEFAULT_EXTRA_EXTENSIONS: [&str; 15] = [
+    "sql", "json", "ps1", "psm1", "psd1", "yaml", "yml", "conf", "cfg", "ini", "toml", "config",
+    "sh", "bash", "fish",
+];
+const MAX_EXTRA_EXTENSIONS: usize = 64;
+const MAX_EXTENSION_LEN: usize = 16;
+/// Non-Markdown documents above this size stay listed but are not read into the
+/// search index, so a large JSON dump cannot bloat or stall indexing.
+const MAX_INDEXED_EXTRA_BYTES: u64 = 4 * 1024 * 1024;
 
-fn is_note_path(path: &Path) -> bool {
-    path.extension().is_some_and(|ext| {
-        NOTE_EXTENSIONS
-            .iter()
-            .any(|note_ext| ext.eq_ignore_ascii_case(note_ext))
-    })
+/// Which workspace files count as notes: always Markdown, plus the configured
+/// extra extensions while `show_non_markdown` is on. Set by the frontend from
+/// its persisted settings (`set_note_filter`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct NoteFilter {
+    show_non_markdown: bool,
+    extensions: Vec<String>,
 }
 
-fn is_note_name(name: &str) -> bool {
-    is_note_path(Path::new(name))
+impl Default for NoteFilter {
+    fn default() -> Self {
+        Self::new(true, &DEFAULT_EXTRA_EXTENSIONS)
+    }
+}
+
+impl NoteFilter {
+    fn new(show_non_markdown: bool, extensions: &[impl AsRef<str>]) -> Self {
+        Self {
+            show_non_markdown,
+            extensions: sanitize_extensions(extensions),
+        }
+    }
+
+    /// Listed in file listings and kept in the search index.
+    fn lists(&self, path: &Path) -> bool {
+        lower_extension(path).is_some_and(|ext| {
+            ext == "md" || (self.show_non_markdown && self.extensions.contains(&ext))
+        })
+    }
+
+    /// May be read, written or created as a text document even when it is not
+    /// currently listed (so links to a hidden .sql file still open).
+    fn allows_document(&self, path: &Path) -> bool {
+        lower_extension(path).is_some_and(|ext| {
+            ext == "md"
+                || DEFAULT_EXTRA_EXTENSIONS.contains(&ext.as_str())
+                || self.extensions.contains(&ext)
+        })
+    }
+}
+
+fn lower_extension(path: &Path) -> Option<String> {
+    path.extension()
+        .and_then(|ext| ext.to_str())
+        .map(|ext| ext.to_ascii_lowercase())
+}
+
+/// Lowercase, strip leading dots/`*.`, keep `[a-z0-9][a-z0-9_+-]{0,15}`, drop
+/// `md` and duplicates, cap the count. Same rules as `parseDocumentExtensions`.
+fn sanitize_extensions(values: &[impl AsRef<str>]) -> Vec<String> {
+    let mut result: Vec<String> = Vec::new();
+    for value in values {
+        let ext = value
+            .as_ref()
+            .trim()
+            .trim_start_matches('*')
+            .trim_start_matches('.')
+            .to_ascii_lowercase();
+        let valid = !ext.is_empty()
+            && ext.len() <= MAX_EXTENSION_LEN
+            && ext.starts_with(|c: char| c.is_ascii_alphanumeric())
+            && ext
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '+' | '-'));
+        if valid && ext != "md" && !result.contains(&ext) {
+            result.push(ext);
+            if result.len() == MAX_EXTRA_EXTENSIONS {
+                break;
+            }
+        }
+    }
+    result
+}
+
+static NOTE_FILTER: LazyLock<RwLock<NoteFilter>> = LazyLock::new(|| RwLock::new(NoteFilter::default()));
+
+fn is_note_path(path: &Path) -> bool {
+    NOTE_FILTER.read().lists(path)
+}
+
+fn is_document_name(name: &str) -> bool {
+    NOTE_FILTER.read().allows_document(Path::new(name))
+}
+
+/// Text to index for a listed note, or `None` for a non-Markdown file that is
+/// too large or not UTF-8 (skipped rather than failing the whole reconcile).
+fn indexable_text(path: &Path) -> Result<Option<String>, String> {
+    if lower_extension(path).as_deref() == Some("md") {
+        return fs::read_to_string(path).map(Some).map_err(|e| e.to_string());
+    }
+    let size = fs::metadata(path).map_err(|e| e.to_string())?.len();
+    if size > MAX_INDEXED_EXTRA_BYTES {
+        return Ok(None);
+    }
+    Ok(fs::read_to_string(path).ok())
 }
 
 fn note_path(root: &Path, relative_path: &str) -> Result<PathBuf, String> {
-    if !is_safe_relative(relative_path) || !is_note_name(relative_path) {
-        return Err(err("Only safe relative Markdown, SQL or PowerShell paths are allowed"));
+    if !is_safe_relative(relative_path) || !is_document_name(relative_path) {
+        return Err(err("Only safe relative Markdown or supported text document paths are allowed"));
     }
     let mut candidate = data_path(root);
     if candidate.exists()
@@ -717,7 +814,7 @@ fn normalized_event_kind(kind: &EventKind) -> Option<&'static str> {
 }
 
 fn entity_kind(path: &Path) -> &'static str {
-    if is_note_path(path) {
+    if NOTE_FILTER.read().allows_document(path) {
         "markdown"
     } else if path.extension().is_some() {
         "asset"
@@ -733,15 +830,12 @@ fn update_index_path(root: &Path, path: &Path) -> Result<(), String> {
         return Ok(());
     }
     let relative = relative_from_data(root, path)?;
-    if path.exists() {
-        index_note(
-            root,
-            &relative,
-            &fs::read_to_string(path).map_err(|e| e.to_string())?,
-        )
-    } else {
-        let db = open_db(root)?;
-        remove_indexed_note(&db, &relative)
+    match path.exists().then(|| indexable_text(path)).transpose()?.flatten() {
+        Some(content) => index_note(root, &relative, &content),
+        None => {
+            let db = open_db(root)?;
+            remove_indexed_note(&db, &relative)
+        }
     }
 }
 
@@ -1230,16 +1324,13 @@ fn reconcile_index_with(
         let relative = relative_from_data(root, path)?;
         progress(index + 1, total, &relative);
         let (size, modified_ns, modified_at) = file_metadata(path)?;
-        seen.insert(relative.clone());
         if existing.get(&relative) != Some(&(size, modified_ns.clone())) {
-            changed.push((
-                relative,
-                fs::read_to_string(path).map_err(|e| e.to_string())?,
-                size,
-                modified_ns,
-                modified_at,
-            ));
+            let Some(content) = indexable_text(path)? else {
+                continue;
+            };
+            changed.push((relative.clone(), content, size, modified_ns, modified_at));
         }
+        seen.insert(relative);
     }
     let removed = existing
         .keys()
@@ -1454,6 +1545,47 @@ pub async fn reconcile_workspace(
     logged_async("reconcile_workspace", async {
         let root = active_workspace(&state)?;
         reconcile_once(app, Arc::clone(state.inner()), root).await
+    })
+    .await
+}
+
+/// Applies the "Show non-markdown files" setting and its extension list. When
+/// the filter changes, the active workspace is re-reconciled so search and
+/// quick-open gain or drop the affected files before this returns.
+#[tauri::command]
+pub async fn set_note_filter(
+    app: AppHandle,
+    state: State<'_, Arc<AppState>>,
+    show_non_markdown: bool,
+    extensions: Vec<String>,
+) -> Result<bool, String> {
+    logged_async("set_note_filter", async {
+        let next = NoteFilter::new(show_non_markdown, &extensions);
+        let changed = {
+            let mut current = NOTE_FILTER.write();
+            let changed = *current != next;
+            *current = next;
+            changed
+        };
+        let Ok(root) = active_workspace(&state) else {
+            return Ok(changed);
+        };
+        if changed {
+            // A startup/watcher reconcile may already be scanning with the old
+            // filter; wait for it (bounded) so ours is not skipped as a duplicate.
+            let id = workspace_id(&root);
+            for _ in 0..100 {
+                if !state.index_reconcile_workspaces.lock().contains(&id) {
+                    break;
+                }
+                let _ = tauri::async_runtime::spawn_blocking(|| {
+                    std::thread::sleep(Duration::from_millis(100))
+                })
+                .await;
+            }
+            reconcile_once(app, Arc::clone(state.inner()), root).await?;
+        }
+        Ok(changed)
     })
     .await
 }
@@ -2249,6 +2381,77 @@ mod tests {
         assert_eq!(remaining, 1);
         drop(db);
 
+        fs::remove_dir_all(&root).expect("remove fixture");
+    }
+
+    #[test]
+    fn note_filter_lists_markdown_and_configured_extras() {
+        let default = NoteFilter::default();
+        for name in [
+            "a.md", "A.MD", "q.sql", "c.json", "s.ps1", "m.psm1", "m.psd1", "c.yaml", "c.yml",
+            "x.conf", "x.cfg", "x.ini", "x.toml", "web.config", "run.sh", "run.bash", "f.fish",
+        ] {
+            assert!(default.lists(Path::new(name)), "{name}");
+        }
+        for name in ["notes.txt", "image.png", "README", "archive.md.bak"] {
+            assert!(!default.lists(Path::new(name)), "{name}");
+        }
+
+        let markdown_only = NoteFilter::new(false, &DEFAULT_EXTRA_EXTENSIONS);
+        assert!(markdown_only.lists(Path::new("Data/notes/a.md")));
+        assert!(!markdown_only.lists(Path::new("Data/notes/q.sql")));
+        assert!(!markdown_only.lists(Path::new("Data/notes/c.json")));
+        // Hidden types still open and save as documents.
+        assert!(markdown_only.allows_document(Path::new("q.sql")));
+        assert!(!markdown_only.allows_document(Path::new("image.png")));
+
+        let custom = NoteFilter::new(true, &["txt", ".JSON"]);
+        assert!(custom.lists(Path::new("a.txt")));
+        assert!(custom.lists(Path::new("a.json")));
+        assert!(!custom.lists(Path::new("a.sql")));
+        assert!(custom.allows_document(Path::new("a.sql")));
+        assert!(custom.allows_document(Path::new("a.txt")));
+    }
+
+    #[test]
+    fn note_filter_extensions_are_sanitized() {
+        assert_eq!(
+            sanitize_extensions(&[" .JSON", "*.yaml", "md", "json", "", "a/b", "..", "-x", "c++"]),
+            vec!["json", "yaml", "c++"]
+        );
+        assert!(sanitize_extensions(&["abcdefghijklmnopq"]).is_empty());
+        let many = (0..100).map(|index| format!("e{index}")).collect::<Vec<_>>();
+        assert_eq!(sanitize_extensions(&many).len(), MAX_EXTRA_EXTENSIONS);
+    }
+
+    #[test]
+    fn index_skips_unreadable_or_oversized_extra_documents() {
+        let root = temporary_workspace("extra-documents");
+        let notes = root.join("Data/notes");
+        fs::write(notes.join("note.md"), "# Note").expect("markdown");
+        fs::write(notes.join("query.sql"), "select 1;").expect("sql");
+        fs::write(notes.join("binary.json"), [0xff, 0xfe, 0x00, 0x80]).expect("binary json");
+        fs::write(notes.join("ignored.txt"), "plain").expect("txt");
+        assert_eq!(indexable_text(&notes.join("binary.json")).expect("binary"), None);
+        assert_eq!(
+            indexable_text(&notes.join("query.sql")).expect("sql"),
+            Some("select 1;".to_string())
+        );
+
+        // Under the default filter: md + sql indexed, invalid UTF-8 JSON skipped
+        // instead of failing the whole reconcile, .txt not listed.
+        assert_eq!(reconcile_index(&root).expect("index"), 2);
+        let db = open_db(&root).expect("open index");
+        let mut paths = db
+            .prepare("SELECT path FROM rs_notes ORDER BY path")
+            .expect("query")
+            .query_map([], |row| row.get::<_, String>(0))
+            .expect("rows")
+            .collect::<Result<Vec<_>, _>>()
+            .expect("paths");
+        paths.sort();
+        assert_eq!(paths, vec!["notes/note.md", "notes/query.sql"]);
+        drop(db);
         fs::remove_dir_all(&root).expect("remove fixture");
     }
 

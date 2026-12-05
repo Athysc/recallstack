@@ -81,7 +81,7 @@ The native tests currently verify that:
 3. Editing one Markdown file updates exactly one row.
 4. Removing a Markdown file deletes its stale database row.
 
-`npm run test:performance-build` also measures the production entry plus its eagerly started runtime and desktop bridge, enforces a 320 KB minified initial-JavaScript budget, and fails if an editor chunk becomes statically imported or preloaded. It is part of `npm run verify:frontend` and therefore the release verification workflow.
+`npm run test:performance-build` also measures the production entry plus its eagerly started runtime and desktop bridge, enforces a 390 KB (390,000-byte) minified initial-JavaScript budget, and fails if an editor chunk becomes statically imported or preloaded. It is part of `npm run verify:frontend` and therefore the release verification workflow.
 
 The timing fixture and native-index benchmark use generated content only. Do not use private note contents in checked-in results.
 

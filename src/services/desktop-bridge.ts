@@ -1,4 +1,5 @@
 import { assertPortableName } from "./portable-names";
+import { readDocumentListingPreference } from "../app/preferences";
 
 (() => {
   'use strict';
@@ -370,6 +371,10 @@ import { assertPortableName } from "./portable-names";
   async function activateWorkspace(path: string): Promise<NativeDirectoryHandle> {
     performance.mark('recallstack:workspace-open-start');
     indexState = 'indexing';
+    // Before set_workspace so its startup reconcile indexes the listed file types.
+    const listing = readDocumentListingPreference();
+    await invoke('set_note_filter', { showNonMarkdown: listing.showNonMarkdown, extensions: listing.extensions })
+      .catch(error => console.warn('Could not apply the file listing filter', error));
     const summary = await invoke<{ path: string; name: string }>('set_workspace', { path });
     localStorage.setItem(savedPathKey, summary.path);
     performance.mark('recallstack:workspace-native-ready');
@@ -437,6 +442,7 @@ import { assertPortableName } from "./portable-names";
     revealPath(path = null) { return invoke('reveal_path', { path }); },
     revealWorkspace() { return invoke('open_workspace_folder'); },
     knowledgeSearch(query, prefix = '', limit = 80, offset = 0) { return invoke('search_knowledge', { query, prefix, limit, offset }); },
+    setNoteFilter(showNonMarkdown, extensions) { return invoke('set_note_filter', { showNonMarkdown, extensions: [...extensions] }); },
     indexedNotes(prefix = '') { return invoke('indexed_note_catalog', { prefix }); },
     backlinks(path) { return invoke('backlinks', { path }); },
     listSavedSearches() { return invoke('list_saved_searches'); },

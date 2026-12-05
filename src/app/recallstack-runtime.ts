@@ -1,9 +1,9 @@
 // Typed application composition controller for cross-feature DOM and workspace state.
-import { ensureDocumentExtension, isCodeName, isEditableDocumentName, previewFenceLanguage, stripDocumentExtension } from '../features/editor/document-kind';
+import { DEFAULT_EXTRA_DOCUMENT_EXTENSIONS, configureDocumentListing, ensureDocumentExtension, formatDocumentExtensions, isCodeName, isEditableDocumentName, parseDocumentExtensions, previewFenceLanguage, stripDocumentExtension } from '../features/editor/document-kind';
 
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import type { DragDropEvent } from "@tauri-apps/api/webview";
-import { PREFERENCE_KEYS } from "./preferences";
+import { PREFERENCE_KEYS, readDocumentListingPreference, writePreference } from "./preferences";
 import {
   buildTaskFilename,
   nextDuplicateFilename,
@@ -148,7 +148,9 @@ import {
   type SelectableFile,
 } from "../features/editor/import-files";
 
-const EDITABLE_EXT_RE = /\.(md|sql|ps1|psm1|psd1)$/i;
+
+// Before anything lists files: "Show non-markdown files" + its extension list.
+configureDocumentListing(readDocumentListingPreference());
 
 type ViewName = "welcome" | "list" | "editor" | "search" | "calendar" | "outputs";
 type BacklinkEntry = { sourcePath: string; sourceTitle: string; anchor?: string | null; kind: string };
@@ -383,7 +385,7 @@ type TaskLocation = {
         return searchIndex
           .filter(note => !query || note.name.toLowerCase().includes(query.toLowerCase()))
           .slice(0, 50)
-          .map(note => ({ label: note.notesRelPath.replace(EDITABLE_EXT_RE, ''), type: 'text' }));
+          .map(note => ({ label: stripDocumentExtension(note.notesRelPath), type: 'text' }));
       }
       const tags = new Set<string>();
       searchIndex.forEach(note => (note.tags || []).forEach(tag => tags.add(tag)));
@@ -2122,7 +2124,7 @@ type TaskLocation = {
     if (!await autoSaveIfDirty()) return false;
     syncActiveTabFromState();
     const { tab, previousActiveId, isNewTab } = claimTabSlot(pinned, {
-      path: outputsPath, title: fileEntry.name.replace(EDITABLE_EXT_RE, ''), isNew: false, dirty: false,
+      path: outputsPath, title: stripDocumentExtension(fileEntry.name), isNew: false, dirty: false,
       isOutputsFile: true, outputsFileHandle: fileEntry.handle, outputsDirHandle: fileEntry.dirHandle,
       returnToOutputs: true,
       isExternalFile: false, externalPath: null, externalFileHandle: null,
@@ -2158,7 +2160,7 @@ type TaskLocation = {
       currentOutputsDirFh = dirHandle;
       returnToOutputs     = true;
 
-      titleInput.value = outputsPath.split('/').at(-1)!.replace(EDITABLE_EXT_RE, '');
+      titleInput.value = stripDocumentExtension(outputsPath.split('/').at(-1)!);
       savedContent     = content;
       let editorContent = content;
 
@@ -2225,7 +2227,7 @@ type TaskLocation = {
     if (!await autoSaveIfDirty()) return false;
     syncActiveTabFromState();
     const { tab, previousActiveId, isNewTab } = claimTabSlot(pinned, {
-      path: pathKey, title: selection.name.replace(EDITABLE_EXT_RE, ''), isNew: false, dirty: false,
+      path: pathKey, title: stripDocumentExtension(selection.name), isNew: false, dirty: false,
       isOutputsFile: false, outputsFileHandle: null, outputsDirHandle: null, returnToOutputs: false,
       isExternalFile: true, externalPath: selection.nativePath, externalFileHandle: selection.browserHandle,
     });
@@ -2711,8 +2713,7 @@ type TaskLocation = {
   }
 
   function markdownLinkLabelForCurrentFile() {
-    const name = (titleInput.value || currentPath?.split('/').at(-1)! || 'Open in RecallStack')
-      .replace(EDITABLE_EXT_RE, '');
+    const name = stripDocumentExtension(titleInput.value || currentPath?.split('/').at(-1)! || 'Open in RecallStack');
     return name.replace(/([\\\[\]])/g, '\\$1');
   }
 
@@ -2734,7 +2735,7 @@ type TaskLocation = {
       }
     }
     if (!appPath || !isEditableDocumentName(appPath)) {
-      toast('RecallStack link is not a markdown, SQL or PowerShell file', 'error');
+      toast('RecallStack link is not a Markdown or supported text file', 'error');
       return;
     }
 
@@ -2926,8 +2927,8 @@ type TaskLocation = {
   function tabTitleForPath(path: any, isOutputsFileFlag = false) {
     if (!path) return 'Untitled';
     const name = path.split('/').at(-1)!;
-    if (isOutputsFileFlag) return name.replace(EDITABLE_EXT_RE, '');
-    return isCurrentTaskPath(path) ? taskDisplayTitle(name) : name.replace(EDITABLE_EXT_RE, '');
+    if (isOutputsFileFlag) return stripDocumentExtension(name);
+    return isCurrentTaskPath(path) ? taskDisplayTitle(name) : stripDocumentExtension(name);
   }
 
   // Writes the module-level "current document" state onto the active tab record.
@@ -3172,7 +3173,7 @@ type TaskLocation = {
       currentExternalFileHandle = null;
       await syncNavToPath(notesRelPath);
       await loadAssetsForCurrentFile();
-      titleInput.value = isCurrentTaskPath(notesRelPath) ? taskDisplayTitle(notesRelPath.split('/').at(-1)!) : notesRelPath.split('/').at(-1)!.replace(EDITABLE_EXT_RE, '');
+      titleInput.value = isCurrentTaskPath(notesRelPath) ? taskDisplayTitle(notesRelPath.split('/').at(-1)!) : stripDocumentExtension(notesRelPath.split('/').at(-1)!);
       savedContent     = content;
       let editorContent = content;
       const draft = await recoveryDraftGet(notesRelPath);
@@ -3646,7 +3647,7 @@ type TaskLocation = {
         removeExternalChangeBanner();
         lsDraftClear(notesRelPath);
         if (origPath && origPath !== notesRelPath) lsDraftClear(origPath);
-        titleInput.value = taskFile ? taskDisplayTitle(notesRelPath.split('/').at(-1)!) : notesRelPath.split('/').at(-1)!.replace(EDITABLE_EXT_RE, '');
+        titleInput.value = taskFile ? taskDisplayTitle(notesRelPath.split('/').at(-1)!) : stripDocumentExtension(notesRelPath.split('/').at(-1)!);
         const inArchived = notesRelPath.split('/').at(-2) === 'archived';
         const archiveDisabledForRoot = !inArchived && isRootLevelNotePath(notesRelPath);
         btnArchive.innerHTML = inArchived ? SVG_RESTORE : SVG_ARCHIVE;
@@ -4146,7 +4147,7 @@ type TaskLocation = {
     // on its next save.
     const sourcePath = currentPath;
     const filename = sourcePath.split('/').at(-1)!;
-    const desiredFilename = buildTaskFilename(filename.replace(EDITABLE_EXT_RE, ''), { priority: 'normal' });
+    const desiredFilename = buildTaskFilename(stripDocumentExtension(filename), { priority: 'normal' });
     const finalFilename = await fileExistsInDir(tasksHandle, desiredFilename)
       ? await nextDuplicateFilename(desiredFilename, candidate => fileExistsInDir(tasksHandle, candidate))
       : desiredFilename;
@@ -5626,7 +5627,7 @@ type TaskLocation = {
         editorToolbarEl.style.display = 'none';
         taskDateBar.style.display = 'none';
         // Show the presentation-only exit bar and populate the title
-        presentationTitle.textContent = (titleInput.value || '').trim().replace(EDITABLE_EXT_RE, '');
+        presentationTitle.textContent = stripDocumentExtension((titleInput.value || '').trim());
         presentationExitBar.classList.remove('hidden');
         btnPresentation.classList.add('is-active');
       } else {
@@ -7994,9 +7995,9 @@ type TaskLocation = {
     if (archived) {
       try { dir = await dirHandle.getDirectoryHandle('archived'); } catch { return []; }
     }
-    const files = await listMdFiles(dir);
+    const files = await listNoteFiles(dir);
     listingRowMeta = new Map(); listingRowSeq = 0;
-    const noteName = (name: string) => name.replace(EDITABLE_EXT_RE, '');
+    const noteName = (name: string) => stripDocumentExtension(name);
     return [{
       title: null,
       rows: sortListingFiles(files, sort, false, noteName).map((file: any) => {
@@ -9237,6 +9238,49 @@ type TaskLocation = {
     if (!remoteMediaOn) remoteMediaSessionAllowed = false;
     applyRemoteMediaBtn();
     if (!editorView.classList.contains('hidden')) renderPreview();
+  });
+
+  // ── Non-markdown file listing ───────────────────────────────────────────────
+  const btnShowNonMarkdown = $id('btn-show-non-markdown');
+  const documentExtensionsInput = $id<HTMLInputElement>('settings-document-extensions');
+  let documentListing = readDocumentListingPreference();
+  function applyDocumentListingControls() {
+    btnShowNonMarkdown.setAttribute('aria-pressed', String(documentListing.showNonMarkdown));
+    btnShowNonMarkdown.classList.toggle('active', documentListing.showNonMarkdown);
+    btnShowNonMarkdown.title = documentListing.showNonMarkdown
+      ? 'Listings show Markdown plus the extensions below'
+      : 'Listings show Markdown files only';
+    documentExtensionsInput.value = formatDocumentExtensions(documentListing.extensions);
+  }
+  applyDocumentListingControls();
+  async function updateDocumentListing(showNonMarkdown: boolean, extensions: string[]) {
+    documentListing = { showNonMarkdown, extensions };
+    writePreference(PREFERENCE_KEYS.showNonMarkdown, showNonMarkdown ? 'on' : 'off');
+    writePreference(PREFERENCE_KEYS.documentExtensions, formatDocumentExtensions(extensions));
+    configureDocumentListing(documentListing);
+    applyDocumentListingControls();
+    try {
+      // Native search / quick-open read the index, which the backend re-filters.
+      await window.__recallstackNative?.setNoteFilter(showNonMarkdown, extensions);
+    } catch (error: any) {
+      toast('Could not update the search index: ' + (error?.message || error), 'error');
+    }
+    if (currentWorkspace) {
+      scheduleCatalogRefresh(0);
+      scheduleActiveListRefresh(0, true);
+    }
+  }
+  btnShowNonMarkdown.addEventListener('click', () => {
+    void updateDocumentListing(!documentListing.showNonMarkdown, documentListing.extensions);
+  });
+  const applyDocumentExtensions = () =>
+    void updateDocumentListing(documentListing.showNonMarkdown, parseDocumentExtensions(documentExtensionsInput.value));
+  $id('btn-apply-document-extensions').addEventListener('click', applyDocumentExtensions);
+  documentExtensionsInput.addEventListener('keydown', event => {
+    if (event.key === 'Enter') { event.preventDefault(); applyDocumentExtensions(); }
+  });
+  $id('btn-reset-document-extensions').addEventListener('click', () => {
+    void updateDocumentListing(documentListing.showNonMarkdown, [...DEFAULT_EXTRA_DOCUMENT_EXTENSIONS]);
   });
 
   // Set the initial single-pane (preview) layout before any document opens.

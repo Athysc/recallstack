@@ -94,6 +94,9 @@ function languageExtensions(kind: DocumentKind, length: number, threshold: numbe
   if (!useMarkdownExtensions(length, threshold)) return [];
   if (kind === "sql") return [sql({ dialect: RecallStackSQL, upperCaseKeywords: false }), syntaxHighlighting(codeHighlightStyle)];
   if (kind === "powershell") return [RecallStackPowerShell, syntaxHighlighting(codeHighlightStyle)];
+  // JSON, YAML, shell and config files edit as plain text (no extra grammar in the
+  // editor chunk); their preview is still highlighted through highlight.js.
+  if (kind === "code") return [];
   return markdown();
 }
 

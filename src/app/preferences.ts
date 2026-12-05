@@ -1,3 +1,5 @@
+import { documentListingFromPreferences, type DocumentListingSettings } from "../features/editor/document-kind.ts";
+
 export const PREFERENCE_KEYS = Object.freeze({
   activeWorkspace: "pkm-active-workspace",
   appTitle: "pkm-app-title",
@@ -14,6 +16,8 @@ export const PREFERENCE_KEYS = Object.freeze({
   taskListingSort: "pkm-task-listing-sort",
   workingListingSort: "pkm-working-listing-sort",
   notesListingSort: "pkm-notes-listing-sort",
+  showNonMarkdown: "recallstack-show-non-markdown",
+  documentExtensions: "recallstack-document-extensions",
 });
 
 export type WorkspacePreference = "theme" | "nav1-mode" | "nav2-mode" | "last-view";
@@ -40,4 +44,12 @@ export function writePreference(key: string, value: string): boolean {
 
 export function removePreference(key: string): void {
   try { localStorage.removeItem(key); } catch { /* storage may be unavailable */ }
+}
+
+/** "Show non-markdown files" + extension list; absent keys (older settings) mean ON with the default list. */
+export function readDocumentListingPreference(): DocumentListingSettings {
+  return documentListingFromPreferences(
+    readPreference(PREFERENCE_KEYS.showNonMarkdown),
+    readPreference(PREFERENCE_KEYS.documentExtensions),
+  );
 }

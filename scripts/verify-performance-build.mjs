@@ -46,8 +46,10 @@ const initialBytes = [...visited].reduce((total, file) => total + statSync(file)
 // the preview. Raised from 376_000 on 2026-10-09: hyperlink handling changes and
 // focused document searching. Raised from 382_000 on 2026-11-17: recursive
 // subfolder listing of Markdown/SQL/PowerShell files. Measured initial graph
-// ~382 KB raw; ~4 KB margin.
-const budgetBytes = 386_000;
+// ~382 KB raw; ~4 KB margin. Raised from 386_000 on 2026-12-04: Show
+// non-markdown files setting with a configurable extension list. Measured
+// initial graph 384,427 bytes (~384 KB) raw; ~5.6 KB margin.
+const budgetBytes = 390_000;
 if (initialBytes > budgetBytes) {
   throw new Error(`Initial JavaScript is ${initialBytes} bytes; budget is ${budgetBytes} bytes`);
 }

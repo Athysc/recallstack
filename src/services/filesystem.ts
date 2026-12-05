@@ -1,4 +1,4 @@
-import { isEditableDocumentName } from "../features/editor/document-kind.ts";
+import { isListedDocumentName } from "../features/editor/document-kind.ts";
 import { nextDuplicateFilename } from "../features/tasks/filenames.ts";
 
 export interface NamedDirectory {
@@ -90,13 +90,16 @@ export async function listFiles(
 export const listMdFiles = (dirHandle: FileSystemDirectoryHandle): Promise<ListedFile[]> =>
   listFiles(dirHandle, true);
 
-/** Notes folders hold SQL scripts alongside Markdown; task folders stay Markdown-only (listMdFiles). */
+/**
+ * Notes folders list Markdown plus the configured non-Markdown documents (see
+ * "Show non-markdown files" in Settings); task folders stay Markdown-only (listMdFiles).
+ */
 export async function listNoteFiles(dirHandle: FileSystemDirectoryHandle): Promise<ListedFile[]> {
-  return (await listFiles(dirHandle, false)).filter(file => isEditableDocumentName(file.name));
+  return (await listFiles(dirHandle, false)).filter(file => isListedDocumentName(file.name));
 }
 
 /**
- * Editable documents (Markdown, SQL, PowerShell) in a folder and every nested
+ * Listed documents (Markdown plus configured extras) in a folder and every nested
  * subfolder. Hidden folders and the top-level `archived/` folder (shown by the
  * separate archive view) are skipped. Files carry their relative `dir`.
  */
@@ -108,7 +111,7 @@ export async function listNoteFilesRecursive(dirHandle: FileSystemDirectoryHandl
       if (entry.kind === "directory") {
         if (!dir && entry.name.toLowerCase() === "archived") continue;
         await walk(entry, dir ? `${dir}/${entry.name}` : entry.name);
-      } else if (isEditableDocumentName(entry.name)) {
+      } else if (isListedDocumentName(entry.name)) {
         result.push({ name: entry.name, handle: entry, mtime: await entryMtime(entry), dir });
       }
     }

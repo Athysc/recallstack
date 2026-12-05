@@ -373,6 +373,7 @@ pub fn run() {
             workspace::write_note,
             workspace::create_note,
             workspace::reconcile_workspace,
+            workspace::set_note_filter,
             workspace::set_foreground,
             workspace::index_health,
             workspace::rebuild_index,

@@ -13,6 +13,8 @@ interface RecallStackNativeBridge {
   revealPath(path?: string | null): Promise<void>;
   revealWorkspace(): Promise<void>;
   knowledgeSearch(query: string, prefix?: string, limit?: number, offset?: number): Promise<{ results: Array<Record<string, any>>; total: number; offset: number; hasMore: boolean }>;
+  /** Apply "Show non-markdown files"; re-reconciles the active workspace when the filter changed. */
+  setNoteFilter(showNonMarkdown: boolean, extensions: readonly string[]): Promise<boolean>;
   indexedNotes(prefix?: string): Promise<Array<{ path: string; name: string; title: string; tags: string[]; kind: string; modifiedAt: number }>>;
   backlinks(path: string): Promise<Array<{ sourcePath: string; sourceTitle: string; anchor?: string | null; kind: string }>>;
   listSavedSearches(): Promise<Array<{ id: number; name: string; query: string; sortOrder: number }>>;

@@ -2,6 +2,26 @@
 
 ---
 
+## 2026-12-04
+
+### Show non-markdown files
+
+Settings has a new **Show Non-Markdown Files** tile, on by default. While it is
+on, the file list, the Notes listing, search and quick-open show Markdown plus
+SQL, JSON, PowerShell (`.ps1`, `.psm1`, `.psd1`), YAML (`.yaml`, `.yml`),
+config (`.conf`, `.cfg`, `.ini`, `.toml`, `.config`), Bash (`.sh`, `.bash`)
+and Fish (`.fish`) files. Turn it off to list Markdown only.
+
+The extra extensions are editable under **Non-markdown file extensions**: type
+a comma-separated list and press **Apply** (or Enter); **Reset to default**
+restores the list above. Listings and the search index refresh right away.
+SQL and PowerShell files keep their syntax highlighting; JSON, YAML, shell and
+config files edit as plain text and preview as highlighted code. Files that
+are not UTF-8 text or are larger than 4 MiB still appear in listings but are
+not indexed for search.
+
+---
+
 ## 2026-10-07
 
 ### External links open in your browser

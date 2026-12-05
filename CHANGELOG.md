@@ -8,6 +8,7 @@
 
 ### Added
 
+- Settings has a **Show Non-Markdown Files** toggle (default on) and an editable, comma-separated extension list with **Reset to default**. While on, the file list, Notes listing, search and quick-open show Markdown plus SQL, JSON, PowerShell (`.ps1`/`.psm1`/`.psd1`), YAML (`.yaml`/`.yml`), config (`.conf`/`.cfg`/`.ini`/`.toml`/`.config`), Bash (`.sh`/`.bash`) and Fish (`.fish`) files; while off, only Markdown is listed. The native index re-filters immediately when either setting changes. Older saved settings load with the toggle on and the default list. Non-Markdown files that are not UTF-8 or are larger than 4 MiB stay listed but are not indexed for search.
 - `Ctrl+Shift+F` opens an in-document find box that highlights every match of a term or regex in the open note, with Next/Previous (Enter/Shift+Enter, or `J`/`K` outside the input), wrap-around, a match counter, Clear, and last-search restore. With no document open it still focuses workspace search.
 
 ## 0.1.2 — 2026-08-11

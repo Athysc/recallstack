@@ -1,4 +1,4 @@
-import { isEditableDocumentName } from "../editor/document-kind.ts";
+import { isListedDocumentName } from "../editor/document-kind.ts";
 import { taskDisplayTitle } from "../tasks/filenames.ts";
 
 export interface SearchIndexEntry {
@@ -65,7 +65,7 @@ export async function indexMarkdownDirectory(
     if (entry.name.startsWith(".")) continue;
     if (entry.kind === "directory") {
       await indexMarkdownDirectory(entry, `${prefix}${entry.name}/`, isCurrent, target);
-    } else if (isEditableDocumentName(entry.name)) {
+    } else if (isListedDocumentName(entry.name)) {
       try {
         const content = await (await entry.getFile()).text();
         if (isCurrent()) target.push({ notesRelPath: `${prefix}${entry.name}`, name: entry.name, content });
