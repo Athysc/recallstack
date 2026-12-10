@@ -54,51 +54,6 @@ export function formatMtime(ms: number): string {
   return `${months[date.getMonth()]} ${String(date.getDate()).padStart(2, " ")}, ${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-export function appendTaskSection<T>(
-  container: HTMLElement,
-  title: string,
-  items: T[],
-  card: (item: T) => HTMLElement,
-  escape: (value: string) => string,
-  className = "",
-): void {
-  if (!items.length) return;
-  const section = document.createElement("div");
-  section.className = `tasks-section ${className}`.trim();
-  const header = document.createElement("div");
-  header.className = "tasks-section-header";
-  header.innerHTML = `<span class="tasks-section-title">${escape(title)}</span><span class="tasks-section-count">${items.length} task${items.length !== 1 ? "s" : ""}</span>`;
-  section.appendChild(header);
-  items.forEach(item => section.appendChild(card(item)));
-  container.appendChild(section);
-}
-
-export function appendSectionDivider(container: HTMLElement): void {
-  const divider = document.createElement("div");
-  divider.className = "tasks-section-divider";
-  container.appendChild(divider);
-}
-
-export type TaskCountBuckets = Record<"rest" | "completed" | "qaReview" | "deployment" | "deployed" | "backlog", unknown[]>;
-
-export function renderTaskCountBar(container: HTMLElement, buckets: TaskCountBuckets): void {
-  const order: Array<[keyof TaskCountBuckets, string]> = [
-    ["rest", "tcb-rest"], ["completed", "tcb-completed"], ["qaReview", "tcb-qa"],
-    ["deployment", "tcb-deployment"], ["deployed", "tcb-deployed"], ["backlog", "tcb-backlog"],
-  ];
-  const total = order.reduce((sum, [key]) => sum + buckets[key].length, 0);
-  container.replaceChildren();
-  container.classList.toggle("hidden", total === 0);
-  if (!total) return;
-  order.forEach(([key, className]) => {
-    const count = buckets[key].length;
-    if (!count) return;
-    const segment = document.createElement("div");
-    segment.className = `tcb-segment ${className}`;
-    segment.style.flexBasis = `${count / total * 100}%`;
-    container.appendChild(segment);
-  });
-}
 
 export function renderEmptyFileList(container: HTMLElement, icon: string, messageHtml: string): void {
   container.innerHTML = `<div class="empty-state"><div class="empty-icon">${icon}</div><div class="empty-text">${messageHtml}</div></div>`;

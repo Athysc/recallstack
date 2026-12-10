@@ -149,15 +149,15 @@ export const KEY_BINDINGS: readonly KeyBinding[] = [
   {
     id: "tasks.list",
     combo: "Ctrl+T",
-    label: "Task listing",
-    description: "Toggle the workspace Task listing modal.",
+    label: "Tasks",
+    description: "Show the Tasks page (focuses its filter if already showing).",
     category: "Navigation",
   },
   {
     id: "tasks.working-list",
     combo: "Ctrl+W",
-    label: "Working Task listing",
-    description: "Toggle the Working Task listing modal.",
+    label: "Working tasks",
+    description: "Show the Working page (focuses its filter if already showing).",
     category: "Navigation",
   },
   {

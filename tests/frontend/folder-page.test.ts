@@ -43,6 +43,7 @@ test("displayName strips only .md and excerptFrom drops Markdown noise", () => {
   assert.equal(displayName("Note.md"), "Note");
   assert.equal(displayName("query.sql"), "query.sql");
   assert.equal(excerptFrom("---\ntags: x\n---\n# Title\n- [ ] Ship **it** see [docs](http://x)\n![img](a.png)"), "Ship it see docs");
+  assert.equal(excerptFrom("# Task\nPriority: High\n**Start Date:** 2026-01-01\nCompleted Date:\n- Due Date: \n\nShort description."), "Short description.");
 });
 
 test("relativeTime is compact for recent changes", () => {
@@ -80,4 +81,24 @@ test("folderCountLabel shows filtered counts", () => {
   assert.equal(folderCountLabel(model(), 5), "Projects · 5 notes");
   assert.equal(folderCountLabel(model(), 1), "Projects · 1 of 5 note");
   assert.equal(folderCountLabel(model({ archived: true }), 5), "Projects · 5 archived notes");
+});
+
+test("task lists group by section, rank by priority and show the move action", () => {
+  const tasks = [
+    { name: "b.md", dir: "", mtime: 5, title: "B low", section: 0, rank: 2, prio: "low", action: { kind: "working", label: "→ Working" } },
+    { name: "a.md", dir: "", mtime: 1, title: "A high", section: 0, rank: 0, prio: "high", action: { kind: "working", label: "→ Working" } },
+    { name: "c.md", dir: "", mtime: 9, title: "C done", section: 1, rank: 1, action: { kind: "archive", label: "Archive" } },
+  ];
+  const order = visibleNotes(tasks, "", "mtime").map(n => n.title);
+  assert.deepEqual(order, ["A high", "B low", "C done"], "section, then priority, then mtime");
+  const m = model({ notes: tasks, chips: [], noun: "task", sections: ["", "Completed"], noArchive: true, workspace: "", crumbs: [{ label: "Tasks", key: "@tasks" }] });
+  const html = renderFolderPage(m, visibleNotes(tasks, "", "mtime"), icon);
+  assert.ok(html.includes('data-prio="high"'));
+  assert.ok(html.includes('data-act="row-move"') && html.includes("→ Working"));
+  assert.ok(!html.includes('data-act="row-archive"'));
+  assert.ok(!html.includes('data-act="archived"'), "noArchive hides the toggle");
+  assert.ok(!html.includes('data-act="ws"'), "no workspace crumb for shared tasks");
+  assert.equal((html.match(/class="fp-section"/g) || []).length, 1, "only titled sections get a header");
+  assert.ok(html.includes("New task") && html.includes("Filter tasks…"));
+  assert.ok(html.includes("3 tasks"));
 });

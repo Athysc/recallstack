@@ -29,9 +29,46 @@ export default async function smoke(page) {
     }],
     ["04-workspace-menu", async () => { await page.key("Escape"); await page.click("#sb-workspace"); }],
     ["05-folder-menu", async () => { await page.key("Escape"); await page.click('#sb-tree .tree-row[data-key="Projects"] [data-tree-act="menu"]'); if (!await page.eval(() => !!document.querySelector(".ui-menu"))) throw new Error("folder menu did not open"); }],
-    ["06-tasks", async () => { await page.key("Escape"); await page.click("#btn-task-listing", { wait: 500 }); }],
+    ["06-tasks", async () => {
+      await page.key("Escape");
+      await page.click("#btn-task-listing", { wait: 600 });
+      await page.waitFor("#folder-page .fp-row");
+      const info = await page.eval(() => ({
+        rows: document.querySelectorAll("#folder-page .fp-row").length,
+        moves: document.querySelectorAll('#folder-page [data-act="row-move"]').length,
+        active: document.getElementById("btn-task-listing").classList.contains("active"),
+        modal: !!document.querySelector(".listing-modal"),
+        order: [...document.querySelectorAll("#sidebar .sb-item .sb-label")].map(e => e.textContent).join(","),
+      }));
+      if (!info.rows || !info.moves || !info.active || info.modal) throw new Error("tasks page wrong: " + JSON.stringify(info));
+      if (!info.order.startsWith("Today,Working,Tasks")) throw new Error("sidebar order: " + info.order);
+    }],
+    ["06b-working", async () => {
+      await page.key("w", { ctrl: true, wait: 600 });
+      if (!await page.eval(() => document.getElementById("btn-working-tasks").classList.contains("active") && document.activeElement?.id === "fp-filter"))
+        throw new Error("Ctrl+W did not show the Working page");
+    }],
     ["07-collapsed", async () => { await page.key("Escape"); await page.key("\\", { ctrl: true }); }],
-    ["08-outputs", async () => { await page.key("\\", { ctrl: true }); await page.click("#btn-outputs-top", { wait: 600 }); }],
+    ["08-outputs", async () => {
+      await page.key("\\", { ctrl: true });
+      await page.click("#btn-outputs-top", { wait: 600 });
+      await page.click('#sb-outputs-tree .tree-row[data-key="deliverables"]', { wait: 600 });
+      const keys = await page.eval(() => [...document.querySelectorAll("#sb-outputs-tree .tree-row")].map(r => r.dataset.key));
+      for (const k of ["deliverables/abc", "deliverables/def", "deliverables/def/xyz"]) if (!keys.includes(k)) throw new Error("outputs tree missing " + k + ": " + keys);
+      if (keys.includes("deliverables/def/xyz/deep")) throw new Error("outputs tree shows a 4th level");
+      const list = await page.eval(() => ({ sections: document.querySelectorAll("#file-grid .inbox-section-header").length, cards: document.querySelectorAll("#file-grid .file-card").length, mdOnly: !!document.getElementById("btn-outputs-md-only") }));
+      if (list.sections || list.cards !== 5 || list.mdOnly) throw new Error("outputs list: " + JSON.stringify(list));
+    }],
+    ["08b-outputs-nested", async () => {
+      await page.click('#sb-outputs-tree .tree-row[data-key="deliverables/def/xyz"]', { wait: 600 });
+      const labels = await page.eval(() => [...document.querySelectorAll("#file-grid .file-card")].map(c => c.querySelector(".outputs-subpath")?.textContent || ""));
+      if (labels.length !== 2 || !labels.includes("deep")) throw new Error("nested listing: " + JSON.stringify(labels));
+      await page.click("#btn-outputs-group", { wait: 400 });
+      if (!await page.eval(() => document.querySelectorAll("#file-grid .inbox-section-header").length > 0)) throw new Error("grouping toggle did nothing");
+      await page.shot("08b-outputs-grouped");
+      await page.click("#btn-outputs-group", { wait: 300 });
+      await page.click('#sb-outputs-tree .tree-row[data-key="deliverables"]', { wait: 500 });
+    }],
     ["09-narrow", async () => { await page.resize(720, 800); }],
     ["10-light-theme", async () => {
       await page.resize(1440, 900);

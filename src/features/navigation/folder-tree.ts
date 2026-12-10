@@ -2,26 +2,28 @@
 // filesystem access (children are loaded lazily when a folder is expanded)
 // and handles clicks through event delegation on the tree container.
 //
-// Keys are workspace-relative folder paths ("Projects", "Projects/Atlas").
-// The tree mirrors the app's two navigation levels: top-level folders and
-// their subfolders.
+// Keys are slash-joined folder paths ("Projects", "Projects/Atlas"). The
+// workspace tree mirrors the app's two navigation levels (maxDepth 2); the
+// Outputs tree shows up to three (maxDepth 3).
 
 export interface TreeFolder { name: string }
 
 export interface TreeModel {
   top: readonly TreeFolder[];
-  /** Loaded subfolders by top-level key; missing = not loaded yet. */
+  /** Loaded subfolders by folder key; missing = not loaded yet. */
   children: ReadonlyMap<string, readonly TreeFolder[]>;
   expanded: ReadonlySet<string>;
   activeKey: string | null;
-  /** Folders cannot be expanded (e.g. the Outputs list). */
-  flat?: boolean;
+  /** Levels shown, counting the top level (default 2). 1 = flat list. */
+  maxDepth?: number;
+  /** Treat `expanded` as the collapsed set: folders start open. */
+  openByDefault?: boolean;
 }
 
 export interface TreeRow {
   key: string;
   name: string;
-  depth: 0 | 1;
+  depth: number;
   /** null = not loaded yet (a twisty is still shown). */
   hasChildren: boolean | null;
   expanded: boolean;
@@ -36,26 +38,27 @@ export function folderKey(top: string, sub?: string | null): string {
 
 export function buildTreeRows(model: TreeModel): TreeRow[] {
   const rows: TreeRow[] = [];
-  for (const folder of model.top) {
-    const key = folder.name;
-    const loaded = model.children.get(key);
-    const expanded = !model.flat && model.expanded.has(key);
-    const activeInside = !!model.activeKey && model.activeKey.startsWith(key + "/");
-    rows.push({
-      key,
-      name: folder.name,
-      depth: 0,
-      hasChildren: model.flat ? false : loaded ? loaded.length > 0 : null,
-      expanded: expanded && !!loaded?.length,
-      active: model.activeKey === key,
-      containsActive: activeInside && !expanded,
-    });
-    if (!expanded || !loaded) continue;
-    for (const child of loaded) {
-      const childKey = folderKey(key, child.name);
-      rows.push({ key: childKey, name: child.name, depth: 1, hasChildren: false, expanded: false, active: model.activeKey === childKey, containsActive: false });
+  const maxDepth = model.maxDepth ?? 2;
+  const walk = (folders: readonly TreeFolder[], parent: string | null, depth: number) => {
+    for (const folder of folders) {
+      const key = parent ? folderKey(parent, folder.name) : folder.name;
+      const leafLevel = depth >= maxDepth - 1;
+      const loaded = leafLevel ? undefined : model.children.get(key);
+      const expanded = !leafLevel && (model.openByDefault ? !model.expanded.has(key) : model.expanded.has(key));
+      const open = expanded && !!loaded?.length;
+      rows.push({
+        key,
+        name: folder.name,
+        depth,
+        hasChildren: leafLevel ? false : loaded ? loaded.length > 0 : null,
+        expanded: open,
+        active: model.activeKey === key,
+        containsActive: !!model.activeKey && model.activeKey.startsWith(key + "/") && !open,
+      });
+      if (open) walk(loaded!, key, depth + 1);
     }
-  }
+  };
+  walk(model.top, null, 0);
   return rows;
 }
 

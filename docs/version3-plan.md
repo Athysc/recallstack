@@ -379,4 +379,19 @@ _Update at the end of each phase: what's done, what's half-done, gotchas._
     Initial JS 377,977 bytes.
   - Also fixed: Outputs sub-tree and status bar no longer claim Outputs while another document
     is open; status bar shows the open document's location.
-- Next: Phase 5 (tasks board, task list, Working).
+- Phase 5a (done; user-directed, list part of Phase 5):
+  - Tasks and Working are folder pages (`fp.kind` = `folder | tasks | working`, `showTaskPage`,
+    `focusTaskPage` for Ctrl+T / Ctrl+W / palette, `reloadFolderPage`). `folder-page.ts` gained
+    `noun`, `sections`, `noArchive`, per-note `title/section/rank/prio/action`; rows render a
+    `row-move` button (→ Working / ← Task / Archive) and `data-prio` colors. Task metadata
+    lines are stripped from excerpts.
+  - Deleted: `listing-modal.ts` (+ tests, `.listing-*` CSS), the task card grid, task count bar,
+    `#btn-view-journal`, workspace inline `tasks` folder mode (only `inbox` stays inline).
+  - Sidebar: Working sits above Tasks; both get `.active` while their page shows.
+  - Outputs: sidebar tree shows up to 3 levels (`buildTreeRows` is recursive with `maxDepth`,
+    `openByDefault`; collapsed set persisted in `recallstack-outputs-collapsed`); selecting a
+    nested folder lists everything under it (`filesUnder`), deeper paths shown as a sub-path
+    label. "Show all files" was removed (always on); `#btn-outputs-group` toggles grouping by
+    file type (default off, `recallstack-outputs-grouped`).
+  - Initial JS 361,692 bytes.
+- Next: Phase 5b (tasks board with drag-and-drop status changes, task filters).

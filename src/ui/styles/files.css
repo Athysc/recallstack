@@ -49,15 +49,6 @@
 
   .list-actions { display: flex; align-items: center; gap: 6px; }
 
-  .task-count-bar { display: flex; flex-shrink: 0; gap: 2px; height: 14px; margin: 0 0 12px; border-radius: 3px; overflow: hidden; }
-  .task-count-bar .tcb-segment { flex: 0 0 auto; min-width: 2px; border-radius: 1px; }
-  .tcb-rest       { background: var(--overlay1); }
-  .tcb-completed  { background: var(--mauve); }
-  .tcb-qa         { background: var(--yellow); }
-  .tcb-deployment { background: var(--peach); }
-  .tcb-deployed   { background: var(--green); }
-  .tcb-backlog    { background: var(--overlay0); }
-
   .sort-btn { padding: 5px 7px; color: var(--overlay1); }
   .sort-btn.active { color: var(--mauve); background: var(--surface0); }
 

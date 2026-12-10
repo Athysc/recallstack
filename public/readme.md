@@ -55,7 +55,7 @@ When a System folder is set, a **`sys` workspace appears last** in the workspace
 
 ### Workspace Outputs Folder
 
-The Outputs icon beside workspace refresh opens the configured Outputs folder. Configure the path from **Settings**. If no path is set, RecallStack defaults to `<workspace path>/openbrain/outputs` using the platform's native path handling and creates the folder automatically when needed. The **Settings** dialog is a fixed-height, two-column layout: the tile grid and the four path panels — **Extra Data Folder**, **Outputs folder**, **External theme file**, and **System folder** — stack in the left column, and the **Theme** list fills the full height of the right column.
+**Outputs** in the sidebar opens the configured Outputs folder. Its folders appear under it as a tree up to three levels deep (for example `deliverables › def › xyz`); click a twisty to collapse a branch. Selecting a folder lists every file beneath it, newest first, each row showing the title, the sub-folder path below the selected folder (for anything nested deeper), the last-modified date and time, and the extension. The **layers** button in the list header toggles grouping by file type (off by default); the clock button toggles newest / A–Z. Configure the path from **Settings**. If no path is set, RecallStack defaults to `<workspace path>/openbrain/outputs` using the platform's native path handling and creates the folder automatically when needed. The **Settings** dialog is a fixed-height, two-column layout: the tile grid and the four path panels — **Extra Data Folder**, **Outputs folder**, **External theme file**, and **System folder** — stack in the left column, and the **Theme** list fills the full height of the right column.
 
 ### Opening a Workspace
 
@@ -72,12 +72,12 @@ These shortcuts are available throughout the main application:
 | **Ctrl + Shift + T** | **Theme switcher** — arrow through themes with a live preview; Enter applies |
 | **Ctrl + Space** | **Open Tabs selector** — switch between every currently open Note, Task, Working Task, Journal, or Output tab |
 | **Ctrl + L** | **Folder page** — show the current folder's notes and focus the filter; clicking a folder opens it too |
-| **Ctrl + T** | **Task listing** — every workspace task, grouped by status and color-coded by priority, with **→ Working** / **Archive** per row |
-| **Ctrl + W** | **Working Task listing** — `tasks/working/`, color-coded, with a **← Task** toggle per row |
+| **Ctrl + T** | **Tasks page** — every task, grouped by status and color-coded by priority, with **→ Working** / **Archive** per row |
+| **Ctrl + W** | **Working page** — `tasks/working/`, color-coded, with a **← Task** button per row |
 | **Ctrl + J** | **Daily Journal** — open or focus today's journal note |
 | **Ctrl + N** | **New file picker** — choose Note, Task, or Working Task (quick keys `n` / `t` / `w`) |
 
-The listing modals, Open Tabs selector, and theme switcher all share the same keys: **J / ↓** and **K / ↑** to move, **Enter** to open, **Esc** to close, and a displayed letter code to jump. In the Open Tabs selector **X** closes the selected tab.
+The Open Tabs selector and theme switcher share the same keys: **J / ↓** and **K / ↑** to move, **Enter** to open, **Esc** to close, and a displayed letter code to jump. In the Open Tabs selector **X** closes the selected tab.
 
 In the Open Tabs selector, use **J / ↓** to move down, **K / ↑** to move up, **Enter** to open the selection, **X** to close the selected tab, or type its displayed letter code to jump immediately. Press **Escape** to cancel without changing tabs.
 
@@ -313,8 +313,8 @@ Shows folders inside `Data/[workspace]/`.
 | **+** | Create a new top-level folder |
 | Pencil icon | Rename the currently selected folder; disabled when none is selected |
 | Daily Journal icon *(colored)* | Open or focus today’s pinned Daily Journal tab (`Ctrl+J`) |
-| Task listing icon | Open the Task listing modal (`Ctrl+T`) |
-| Working Task listing icon *(colored)* | Open the Working Task listing modal (`Ctrl+W`) |
+| Working *(sidebar, above Tasks)* | Show the Working page (`Ctrl+W`) |
+| Tasks *(sidebar)* | Show the Tasks page (`Ctrl+T`) |
 | Folders in the sidebar | Open the folder page: notes (subfolders list nested notes too), filter, sort, Archived toggle, list/cards layout (`Ctrl+L` focuses the filter) |
 | Folder buttons *(default)* | Select a folder; one button per folder |
 | Folder dropdown *(combo mode)* | Single dropdown spanning the full row; switch folders by selecting from it |
@@ -568,8 +568,8 @@ Commands are shown or enabled based on context — most **File** and **Editor** 
 | Search Notes | `Ctrl+/`, `Ctrl+F` *(and `Ctrl+Shift+F` when no document is open)* |
 | Open Today Journal | `Ctrl+J` |
 | Open Task quick selector | — |
-| Show Task Listing | `Ctrl+T` |
-| Show Working Task Listing | `Ctrl+W` |
+| Show Tasks | `Ctrl+T` |
+| Show Working Tasks | `Ctrl+W` |
 | Toggle Presentation Mode | `F12` |
 | Zoom In / Out / Reset | `Ctrl++`, `Ctrl+-`, `Ctrl+0` |
 | Next Tab | `Ctrl+Tab` |
@@ -581,8 +581,8 @@ Commands are shown or enabled based on context — most **File** and **Editor** 
 |---|---|
 | Create Working Task | — |
 | Open Task quick selector | — |
-| Show Task Listing | `Ctrl+T` |
-| Show Working Task Listing | `Ctrl+W` |
+| Show Tasks | `Ctrl+T` |
+| Show Working Tasks | `Ctrl+W` |
 
 #### View
 
@@ -626,51 +626,34 @@ Commands are shown or enabled based on context — most **File** and **Editor** 
 
 ---
 
-## Listing Modals (Notes / Tasks / Working Tasks)
+## Folder, Tasks and Working Pages
 
-Task and working-task browsing happen in a centered listing modal sized to
-80% × 60% of the window, so the editor and preview stay visible behind it.
-Folders open as a **folder page** in the main area instead (see below).
+Folders, Tasks and Working tasks all open as a **page** in the main area, with
+the same layout: breadcrumbs, a count, a filter, **Last modified / A–Z** sort,
+an **Archived** toggle and a list or cards layout. Click a row to preview it,
+Ctrl+click or double-click to keep its tab. Each list remembers its own sort.
 
-- **Ctrl + T** — **Task listing** for the workspace `tasks/` folder.
-- **Ctrl + W** — **Working Task listing** for `tasks/working/`.
 - **Ctrl + L** — the **folder page** for the current folder, with its filter
-  focused. A folder page shows breadcrumbs, a note count, subfolder chips, a
-  filter, **Last modified / A–Z** sort, an **Archived** toggle and a list or
-  cards layout. Click a note to preview it, Ctrl+click or double-click to keep
-  its tab; each row can pin the note to the sidebar or archive / restore it.
-  Folders named `inbox` or `tasks` still use the inline list.
+  focused. Subfolders appear as chips; each row can star the note or archive /
+  restore it. Folders named `inbox` keep the inline list (any file type).
+- **Ctrl + T** — the **Tasks page** for the shared `tasks/` folder.
+- **Ctrl + W** — the **Working page** for `tasks/working/`.
 
-Every list uses the coded-jump navigation: arrow keys or **J / K** to move, a
-displayed one- or two-letter code to jump instantly, **Enter** to open, **Ctrl +
-Enter** to open pinned, **Esc** to close.
-
-**Header controls**
-
-- **Sort** button — toggles between **A–Z** and **Modified**. Each list
-  remembers its own choice across restarts.
-- **Show archived** button (Task and Notes listings) — switches the list to the
-  `archived/` folder for that scope. Toggle it off to return to the live list.
+Pressing the shortcut again while that page is showing focuses its filter.
 
 **Grouping & color**
 
-- The **Task listing** is split into sections — **Tasks**, **Completed**, **In
-  QA Review**, **Marked for Deployment**, **Deployed**, **Backlog / Deferred** —
-  and every task row is color-coded by priority (High / Normal / Low / Blocked /
-  On hold). The Working Task listing is one flat, color-coded list.
+- The **Tasks page** is split into sections — tasks first, then **Completed**,
+  **In QA Review**, **Marked for Deployment**, **Deployed**, **Backlog /
+  Deferred** — sorted by priority within each section. Every task row carries a
+  priority color (High / Normal / Low / Blocked / On hold).
 
 **Row actions** (the trailing button on each row)
 
-- **Task listing → Tasks section**: **→ Working** moves the task into
-  `tasks/working/`.
-- **Task listing → any status section**: **Archive** moves the task into
-  `tasks/archived/`.
-- **Working Task listing**: **← Task** returns the task to `tasks/`.
-- **When showing archived**: every row's button is **Restore**, moving the file
-  back out of `archived/`.
-
-The affected row drops off the list immediately; the modal stays open until you
-pick a file to view.
+- **Tasks page → plain tasks**: **→ Working** moves the task into `tasks/working/`.
+- **Tasks page → any status section**: **Archive** moves it into `tasks/archived/`.
+- **Working page**: **← Task** returns the task to `tasks/`.
+- **With Archived on**: every row's button is **Restore**.
 
 ## Theme Switcher
 
@@ -738,8 +721,8 @@ keys are case-insensitive.
 |---|---|
 | `Ctrl+J` | Open or focus today's Daily Journal |
 | `Ctrl+L` | Show the current folder's page and focus its filter |
-| `Ctrl+T` | Toggle the Task listing modal |
-| `Ctrl+W` | Toggle the Working Task listing modal |
+| `Ctrl+T` | Show the Tasks page (focuses its filter if already showing) |
+| `Ctrl+W` | Show the Working page (focuses its filter if already showing) |
 | `Ctrl+/` *(also `Ctrl+Shift+F` when no document is open)* | Focus the workspace search box |
 | `Ctrl+F` | Reopen buffered search results, or the quick search box |
 
@@ -1154,7 +1137,7 @@ Priority, start date, due date, and completion date are encoded in the task file
 Use a Working Task for an active task you want to keep separate from the main Tasks list.
 
 - In a task editor, click the **TASK** indicator to move the task into `tasks/working/`. It becomes **WORKING**; click that indicator to return it to `tasks/`.
-- Press **Ctrl + W** (or the colored Working Tasks button in Nav Row 1) for the **Working Task listing** modal — every working task, with a **← Task** button on each row to return it to `tasks/`.
+- Press **Ctrl + W** (or **Working** in the sidebar) for the **Working page** — every working task, with a **← Task** button on each row to return it to `tasks/`.
 - Create a Working Task from the **Ctrl + N** picker (choose *New Working Task*, or press `w`).
 - Completing a Working Task automatically returns it to the main Tasks list.
 - The Daily Journal control opens today’s journal entry at `dailylogs/YYYY/MM/`; a missing entry is created automatically and starts with the most recent journal content when available.
@@ -1163,9 +1146,9 @@ Use a Working Task for an active task you want to keep separate from the main Ta
 
 Working Tasks remain editable and savable, but cannot be stamped, converted, copied, moved, archived, restored, or deleted until returned to the main Tasks list.
 
-### Task Listing
+### Tasks Page
 
-Click the **Task listing** icon in Nav Row 1, or press **Ctrl+T**, to see tasks from the workspace-level `tasks/` folder in the listing modal. It is sectioned as **Tasks**, **Completed**, **In QA Review**, **Marked for Deployment**, **Deployed**, and **Backlog / Deferred**, with each row color-coded by priority. Use arrows or **J/K**, type the displayed one- or two-letter code, press **Enter** to open (or **Ctrl+Enter** to pin). The header **Sort** button toggles A–Z / Modified, and **Show archived** switches to `tasks/archived/`. Each row's trailing button is **→ Working** (Tasks section), **Archive** (status sections), or **Restore** (when showing archived). Press **Ctrl+N** to create a new task.
+Click **Tasks** in the sidebar, or press **Ctrl+T**, to see tasks from the shared `tasks/` folder on the Tasks page. It is sectioned as tasks, **Completed**, **In QA Review**, **Marked for Deployment**, **Deployed**, and **Backlog / Deferred**, with each row color-coded by priority. Type in the filter to narrow the list, toggle **Last modified / A–Z**, and use **Archived** to switch to `tasks/archived/`. Each row's trailing button is **→ Working** (plain tasks), **Archive** (status sections), or **Restore** (archived). **New task** in the header creates one.
 
 ---
 

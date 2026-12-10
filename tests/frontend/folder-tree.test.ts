@@ -30,9 +30,27 @@ test("collapsed ancestor of the active folder is flagged", () => {
   assert.equal(rows.length, 2);
 });
 
-test("flat trees never expand", () => {
-  const rows = buildTreeRows({ top, children: new Map(), expanded: new Set(["Ideas"]), activeKey: "Ideas", flat: true });
-  assert.deepEqual(rows.map(r => [r.hasChildren, r.expanded, r.active]), [[false, false, true], [false, false, false]]);
+test("maxDepth 1 trees never expand", () => {
+  const rows = buildTreeRows({ top, children: new Map(), expanded: new Set(["Ideas"]), activeKey: "Ideas", maxDepth: 1 });
+  assert.ok(rows.every(row => row.hasChildren === false && !row.expanded));
+});
+
+test("three-level trees open by default and honour collapsed folders", () => {
+  const children = new Map([
+    ["deliverables", [{ name: "abc" }, { name: "def" }]],
+    ["deliverables/def", [{ name: "xyz" }]],
+    ["deliverables/def/xyz", [{ name: "too-deep" }]],
+  ]);
+  const model = { top: [{ name: "deliverables" }, { name: "reports" }], children, expanded: new Set<string>(), activeKey: "deliverables/def/xyz", maxDepth: 3, openByDefault: true };
+  const rows = buildTreeRows(model);
+  assert.deepEqual(rows.map(r => [r.key, r.depth]), [
+    ["deliverables", 0], ["deliverables/abc", 1], ["deliverables/def", 1], ["deliverables/def/xyz", 2], ["reports", 0],
+  ]);
+  assert.equal(rows[3].hasChildren, false, "third level is a leaf");
+  assert.ok(rows[3].active);
+  const collapsed = buildTreeRows({ ...model, expanded: new Set(["deliverables/def"]) });
+  assert.ok(collapsed.find(r => r.key === "deliverables/def")!.containsActive);
+  assert.ok(!collapsed.some(r => r.key === "deliverables/def/xyz"));
 });
 
 test("rendering escapes names and exposes tree semantics", () => {

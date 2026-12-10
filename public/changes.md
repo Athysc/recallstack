@@ -20,6 +20,21 @@ time (star them with the toolbar ★ button, a folder row's star or the command
 palette); it is separate from pinning a tab open. A **Recent**
 section lists the last five documents opened in the workspace.
 
+### Tasks and Working are pages, not popups
+
+**Tasks** (Ctrl+T) and **Working** (Ctrl+W) now open in the main area with the
+same layout as folders: filter, sort, Archived toggle, list or cards. Tasks are
+grouped by status and colored by priority, and each row keeps its **→ Working**,
+**← Task**, **Archive** or **Restore** button. Working now sits above Tasks in
+the sidebar.
+
+### Outputs folders
+
+The sidebar shows Outputs folders up to three levels deep. Selecting a folder
+always lists every file beneath it; files deeper than the selected folder show
+their sub-folder path. The old Show All Files button is gone; in its place a
+**Group by file type** toggle (off by default).
+
 ## 2026-12-04
 
 ### macOS builds discontinued

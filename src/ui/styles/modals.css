@@ -59,94 +59,6 @@
     gap: 7px;
   }
 
-  /* ── Task-listing sections (listing modals) ─────────────────────────────── */
-  .tasks-section { display: flex; flex-direction: column; gap: 5px; }
-  .tasks-section-high-priority {
-    padding-bottom: 12px;
-    margin-bottom: 8px;
-    border-bottom: 1px solid var(--surface1);
-  }
-  .tasks-section-status {
-    padding: 6px 8px 10px;
-    border: 1px solid var(--surface0);
-    border-left: 3px solid var(--surface2);
-    border-radius: 10px;
-    background: color-mix(in srgb, var(--surface0) 26%, transparent);
-  }
-  .tasks-section-status-high    { border-left-color: var(--red); }
-  .tasks-section-status-normal  { border-left-color: var(--blue); }
-  .tasks-section-status-low     { border-left-color: var(--green); }
-  .tasks-section-status-blocked { border-left-color: var(--overlay1); }
-  .tasks-section-status-onhold  { border-left-color: var(--yellow); }
-  .tasks-section-status-high .tasks-section-title    { color: var(--red); }
-  .tasks-section-status-normal .tasks-section-title  { color: var(--blue); }
-  .tasks-section-status-low .tasks-section-title     { color: var(--green); }
-  .tasks-section-status-blocked .tasks-section-title { color: var(--overlay1); }
-  .tasks-section-status-onhold .tasks-section-title  { color: var(--yellow); }
-  .tasks-section-working {
-    padding: 6px 8px 10px;
-    border: 1px solid color-mix(in srgb, var(--peach) 35%, var(--surface0));
-    border-left: 3px solid var(--peach);
-    border-radius: 10px;
-    background: color-mix(in srgb, var(--peach) 8%, var(--surface0));
-  }
-  .tasks-section-working .tasks-section-title { color: var(--peach); }
-  .tasks-section-working .tasks-section-header {
-    border-bottom-color: color-mix(in srgb, var(--peach) 28%, var(--surface0));
-  }
-  .tasks-section-header {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 2px 5px;
-    border-bottom: 1px solid var(--surface0);
-    margin-bottom: 2px;
-  }
-  .tasks-section-title {
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--yellow);
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-  }
-  .tasks-section-count {
-    font-size: 11px;
-    color: var(--overlay0);
-    font-family: monospace;
-  }
-  .tasks-section-divider {
-    height: 1px;
-    background: var(--surface1);
-    margin: 10px 0 4px;
-  }
-  .tasks-section-backlog-divider {
-    height: 10px;
-    border-radius: 4px;
-    background: var(--overlay0);
-    margin: 14px 0 10px;
-  }
-  .tasks-section-deployment-divider {
-    height: 10px;
-    border-radius: 4px;
-    background: var(--peach);
-    margin: 14px 0 10px;
-  }
-  .tasks-section-deployed-divider {
-    height: 10px;
-    border-radius: 4px;
-    background: var(--green);
-    margin: 14px 0 10px;
-  }
-  .task-folder-prefix {
-    color: var(--yellow);
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    white-space: nowrap;
-    flex-shrink: 0;
-  }
-
   /* ── Inbox file-type sections ─────────────────────────────────────────────── */
   .inbox-section { display: flex; flex-direction: column; gap: 5px; margin-bottom: 14px; }
   .inbox-section-header { display: flex; align-items: center; gap: 8px; padding: 6px 2px 5px; border-bottom: 1px solid var(--surface0); margin-bottom: 2px; }
@@ -328,16 +240,6 @@
     align-items: center;
     gap: 5px;
   }
-  .task-meta-icon {
-    display: inline-flex; align-items: center; justify-content: center;
-    width: 18px; height: 18px; color: var(--overlay1); opacity: .3;
-  }
-  .task-meta-icon svg { display: block; }
-  .task-meta-icon.start { color: var(--green); }
-  .task-meta-icon.completed { color: var(--blue); }
-  .task-meta-icon.due { color: var(--red); }
-  .task-meta-icon.priority { color: var(--yellow); }
-  .task-meta-icon.status { color: var(--mauve); }
   .task-date-input {
     background: var(--surface0);
     border: 1px solid transparent;
@@ -414,11 +316,6 @@
     color: var(--dp-due-color, var(--text));
     border-color: var(--dp-due-border, var(--surface1));
   }
-  .task-card-high    { background: var(--task-bg-high);    border-color: var(--task-bd-high); }
-  .task-card-normal  { background: var(--task-bg-normal);  border-color: var(--task-bd-normal); }
-  .task-card-low     { background: var(--task-bg-low);     border-color: var(--task-bd-low); }
-  .task-card-blocked { background: var(--task-bg-blocked); border-color: var(--task-bd-blocked); }
-  .task-card-onhold  { background: var(--task-bg-onhold);  border-color: var(--task-bd-onhold); }
   .task-date-bar-sep {
     width: 1px;
     height: 16px;

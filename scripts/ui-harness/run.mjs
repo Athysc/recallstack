@@ -38,6 +38,14 @@ for (const [rel, f] of Object.entries(snapshot.files)) {
 const extra = (await import(pathToFileURL(resolve(import.meta.dirname, "sample-content.mjs")))).default;
 const now = Date.now();
 for (const [rel, text, ageHours = 1] of extra) snapshot.files[rel] = { text, mtime: now - ageHours * 3600_000 };
+// Nested Outputs folders (3 sidebar levels + one deeper) and a non-Markdown file.
+for (const [abs, text, ageHours] of [
+  ["/harness/outputs/deliverables/summary.md", "# Summary\n", 2],
+  ["/harness/outputs/deliverables/abc/plan.md", "# Plan\n", 5],
+  ["/harness/outputs/deliverables/def/notes.txt", "plain text", 7],
+  ["/harness/outputs/deliverables/def/xyz/spec.md", "# Spec\n", 9],
+  ["/harness/outputs/deliverables/def/xyz/deep/appendix.md", "# Appendix\n", 11],
+]) snapshot.external[abs] = { text, mtime: now - ageHours * 3600_000 };
 
 // ── Static server ──────────────────────────────────────────────────────────
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".md": "text/markdown", ".woff2": "font/woff2" };
