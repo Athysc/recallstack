@@ -4,11 +4,24 @@
 
 #app {
   display: grid;
-  grid-template-columns: var(--sb-w) minmax(0, 1fr);
+  /* --sb-w-open is the user's dragged width (set inline on #app); the collapsed
+     rail below ignores it, so an inline width can never override the rail. */
+  grid-template-columns: var(--sb-w-open, var(--sb-w)) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto;
   flex: 1; min-height: 0; overflow: hidden;
 }
-#app.sb-collapsed { --sb-w: 52px; }
+#app.sb-collapsed { --sb-w: 52px; grid-template-columns: var(--sb-w) minmax(0, 1fr); }
+#app.sb-resizing, #app.sb-resizing * { cursor: col-resize !important; user-select: none !important; }
+
+/* Sidebar resize handle: a thin strip straddling the sidebar's right edge. */
+.sb-resizer {
+  grid-column: 1; grid-row: 1 / span 2; justify-self: end; align-self: stretch;
+  position: relative; z-index: 5; width: 5px; margin-right: -3px;
+  cursor: col-resize; touch-action: none; background: transparent; outline: none;
+  transition: background-color .12s;
+}
+.sb-resizer:hover, .sb-resizer:focus-visible, #app.sb-resizing .sb-resizer { background: color-mix(in srgb, var(--accent) 55%, transparent); }
+.sb-resizer:focus-visible { box-shadow: 0 0 0 1px var(--accent); }
 #app > main { grid-column: 2; grid-row: 1; min-width: 0; min-height: 0; background: var(--bg); border-left: 1px solid var(--line); }
 #app > .statusbar { grid-column: 2; grid-row: 2; border-left: 1px solid var(--line); }
 

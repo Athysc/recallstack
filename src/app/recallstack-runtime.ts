@@ -2397,6 +2397,86 @@ type OpenFileOptions = { restoringLastView?: boolean; pinned?: boolean };
   applySidebarDefault();
   btnSidebarCollapse.addEventListener('click', toggleSidebar);
 
+  // ── Sidebar resize ────────────────────────────────────────────────────────
+  // The expanded width lives in --sb-w-open (inline on #app); the collapsed
+  // rail's CSS ignores it, so expanding again restores the last width.
+  const SIDEBAR_WIDTH_KEY = 'recallstack-sidebar-width';
+  // Dragging under SIDEBAR_COLLAPSE_W collapses to the rail. Expanded widths
+  // stop at SIDEBAR_MIN_W: below that the brand row clips the collapse button.
+  // Leaving the rail needs a few px past the threshold so the edge doesn't flicker.
+  const SIDEBAR_MAX_W = 500, SIDEBAR_DEFAULT_W = 200, SIDEBAR_MIN_W = 120, SIDEBAR_COLLAPSE_W = 50, SIDEBAR_RAIL_W = 52;
+  const SIDEBAR_EXPAND_W = SIDEBAR_COLLAPSE_W + 8, SIDEBAR_KEY_STEP = 10;
+  const sbResizer = $id<HTMLElement>('sb-resizer');
+  let sidebarWidth = SIDEBAR_DEFAULT_W;
+  const clampSidebarWidth = (w: number) => Math.round(Math.min(SIDEBAR_MAX_W, Math.max(SIDEBAR_MIN_W, w)));
+  function syncSidebarResizerAria() {
+    const collapsed = appEl.classList.contains('sb-collapsed');
+    sbResizer.setAttribute('aria-valuenow', String(collapsed ? SIDEBAR_RAIL_W : sidebarWidth));
+    sbResizer.setAttribute('aria-valuetext', collapsed ? 'Collapsed' : `${sidebarWidth} pixels`);
+  }
+  function setSidebarWidth(w: number, persist = true) {
+    sidebarWidth = clampSidebarWidth(w);
+    appEl.style.setProperty('--sb-w-open', `${sidebarWidth}px`);
+    if (persist) localStorage.setItem(SIDEBAR_WIDTH_KEY, String(sidebarWidth));
+    syncSidebarResizerAria();
+  }
+  // Apply a requested width: under the collapse threshold the sidebar becomes
+  // the icon rail; otherwise it expands (if needed) and follows, clamped.
+  function resizeSidebarTo(w: number, persist = true) {
+    const collapsed = appEl.classList.contains('sb-collapsed');
+    if (collapsed ? w < SIDEBAR_EXPAND_W : w < SIDEBAR_COLLAPSE_W) {
+      if (!collapsed) setSidebarCollapsed(true, persist);
+    } else {
+      if (collapsed) setSidebarCollapsed(false, persist);
+      setSidebarWidth(w, persist);
+    }
+    syncSidebarResizerAria();
+  }
+  {
+    const saved = Number(localStorage.getItem(SIDEBAR_WIDTH_KEY));
+    setSidebarWidth(Number.isFinite(saved) && saved > 0 ? saved : SIDEBAR_DEFAULT_W, false);
+  }
+  new MutationObserver(syncSidebarResizerAria).observe(appEl, { attributes: true, attributeFilter: ['class'] });
+
+  let sbDrag: { pointerId: number; left: number; moved: boolean } | null = null;
+  sbResizer.addEventListener('pointerdown', (e: PointerEvent) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    sbResizer.setPointerCapture(e.pointerId);
+    sbDrag = { pointerId: e.pointerId, left: appEl.getBoundingClientRect().left, moved: false };
+    appEl.classList.add('sb-resizing');
+  });
+  sbResizer.addEventListener('pointermove', (e: PointerEvent) => {
+    if (!sbDrag || e.pointerId !== sbDrag.pointerId) return;
+    sbDrag.moved = true;
+    resizeSidebarTo(e.clientX - sbDrag.left, false);
+  });
+  const endSidebarDrag = (e: PointerEvent) => {
+    if (!sbDrag || e.pointerId !== sbDrag.pointerId) return;
+    const moved = sbDrag.moved;
+    sbDrag = null;
+    appEl.classList.remove('sb-resizing');
+    if (sbResizer.hasPointerCapture(e.pointerId)) sbResizer.releasePointerCapture(e.pointerId);
+    if (!moved) return;
+    const collapsed = appEl.classList.contains('sb-collapsed');
+    localStorage.setItem(SIDEBAR_COLLAPSED_KEY, collapsed ? '1' : '0');
+    if (!collapsed) localStorage.setItem(SIDEBAR_WIDTH_KEY, String(sidebarWidth));
+  };
+  sbResizer.addEventListener('pointerup', endSidebarDrag);
+  sbResizer.addEventListener('pointercancel', endSidebarDrag);
+  sbResizer.addEventListener('dblclick', () => resizeSidebarTo(SIDEBAR_DEFAULT_W));
+  sbResizer.addEventListener('keydown', (e: KeyboardEvent) => {
+    const collapsed = appEl.classList.contains('sb-collapsed');
+    let next: number;
+    if (e.key === 'ArrowLeft') next = collapsed ? 0 : sidebarWidth <= SIDEBAR_MIN_W ? 0 : sidebarWidth - SIDEBAR_KEY_STEP;
+    else if (e.key === 'ArrowRight') next = collapsed ? SIDEBAR_MIN_W : sidebarWidth + SIDEBAR_KEY_STEP;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = SIDEBAR_MAX_W;
+    else return;
+    e.preventDefault();
+    resizeSidebarTo(next);
+  });
+
   // ── Task date helpers ─────────────────────────────────────────────────────────
 
   // Read file content into an enriched entry { name, mtime, handle, content }
