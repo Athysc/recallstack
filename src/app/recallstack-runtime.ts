@@ -72,9 +72,7 @@ import {
   formatMtime,
   renderEmptyFileList,
   renderInboxFileGroups,
-  renderNoteCards,
   renderTaskCountBar as renderTaskCountBarInto,
-  sortFiles as sortListedFiles,
 } from "../features/notes/file-list";
 import {
   createMarkdownFilesystem,
@@ -128,6 +126,10 @@ import { bindingsByCategory, comboFor } from "../features/commands/keymap";
 import { hydrateIcons, icon } from "../ui/icons";
 import type { MenuEntry } from "../ui/components/menu";
 import { buildTreeRows, folderKey, parseExpanded, renderTreeRows } from "../features/navigation/folder-tree";
+import {
+  type FolderChip, type FolderLayout, type FolderNote, type FolderPageModel, type FolderSort,
+  type IconFn, excerptFrom, folderCountLabel, nestedDirChips, renderFolderBody, renderFolderPage, visibleNotes,
+} from "../features/notes/folder-page";
 import {
   type DocRef, PINS_STORAGE_KEY, isPinned, moveRef, parseRefs, recentStorageKey, recordRecent, refFileName,
   remapRef, remapRefPrefix, removeRef, sameRef, serializeRefs, togglePin, visibleRecent,
@@ -796,10 +798,6 @@ type TaskLocation = {
     }
   }
 
-  function sortFiles(files: any) {
-    return sortListedFiles(files, sortMode);
-  }
-
   const QA_REVIEW_TAG = ' - (In QA Review)';
   const DEPLOYMENT_TAG = ' - (Marked for Deployment)';
   const DEPLOYED_TAG_REGEX = / - \(Deployed \d{4}-\d{2}-\d{2}\)/;
@@ -1442,14 +1440,11 @@ type TaskLocation = {
     if (!await checkUnsavedNewNote()) return;
     if (!await autoSaveIfDirty(true)) return;
     await initNav({ restoreView: false, preferredL1: l1Name, preferredL2: l2Name, preferRoot });
-    // Explicitly clicking a subfolder (or the root button) opens that folder's
-    // notes as a modal; Inbox / Tasks stay inline. Selecting only a top-level
-    // folder updates nav state but does not pop the modal — the user has to pick
-    // a subfolder for that. Init / restore call initNav directly and never land here.
+    // Explicitly opening a folder (or a top-level folder's root) shows its
+    // folder page; inbox / tasks folders were already loaded inline by initNav.
+    // Init / restore call initNav directly and never land here.
     const explicitSubfolder = l2Name !== null || preferRoot;
-    if (explicitSubfolder && l1Active && !outputsMode && !folderUsesInlineList(activeFolderHeading(), l1Active.name)) {
-      void openNotesListing().catch(e => toast('Could not load notes: ' + (e?.message || e), 'error'));
-    }
+    if (explicitSubfolder && l1Active && !outputsMode && !activeFolderInline()) await showFolderPage();
   }
 
   async function selectL1(folder: NamedDirectory, options: NavigationOptions = {}) {
@@ -1484,13 +1479,12 @@ type TaskLocation = {
     else await selectRootFolder();
   }
 
-  // Regular content folders now browse their notes in the Notes listing modal
-  // (opened by refreshFolderNavigation / Ctrl+L), so selecting one only updates
-  // nav state. Inbox (non-markdown) and a subfolder literally named `tasks`
-  // keep the inline file-list grid.
-  function folderUsesInlineList(...names: Array<string | null | undefined>) {
-    return names.some(name => name === 'inbox' || name === 'tasks');
-  }
+  // Regular content folders browse their notes on the folder page (opened by
+  // refreshFolderNavigation / Ctrl+L), so selecting one only updates nav state.
+  // A folder literally named `inbox` (non-markdown files) or `tasks` keeps the
+  // inline file-list grid until the Phase 5 tasks rework.
+  const isInlineFolderName = (name: string | null | undefined) => name === 'inbox' || name === 'tasks';
+  const activeFolderInline = () => isInlineFolderName(l2Active?.name ?? l1Active?.name);
 
   async function selectL2(folder: any) {
     if (!await checkUnsavedNewNote()) return;
@@ -1498,7 +1492,7 @@ type TaskLocation = {
     archiveMode = false;
     btnNew.classList.remove('hidden');
     scheduleSidebarRender();
-    if (folderUsesInlineList(folder.name, l1Active?.name)) await loadFiles(folder.handle, folder.name);
+    if (activeFolderInline()) await loadFiles(folder.handle, folder.name);
     saveLastView('list', null);
   }
 
@@ -1509,7 +1503,7 @@ type TaskLocation = {
     archiveMode = false;
     btnNew.classList.remove('hidden');
     scheduleSidebarRender();
-    if (folderUsesInlineList(l1Active!.name)) await loadFiles(l1Active!.handle, 'root');
+    if (activeFolderInline()) await loadFiles(l1Active!.handle, 'root');
     saveLastView('list', null);
   }
 
@@ -1995,7 +1989,12 @@ type TaskLocation = {
 
   function renderStatusLocation() {
     const parts: string[] = [];
-    if (outputsMode) parts.push('Outputs', outputsActiveFolder?.name || '');
+    const editorShown = !editorView.classList.contains('hidden');
+    if (editorShown && currentPath && !isOutputsFile && !isExternalFile) {
+      // The open document's own location (global tasks/journals have no workspace).
+      const dirs = currentPath.split('/').slice(0, -1);
+      parts.push(isGlobalTasksPath(currentPath) ? 'Tasks & journal' : (activeWorkspace || ''), ...dirs);
+    } else if (outputsMode) parts.push('Outputs', outputsActiveFolder?.name || '');
     else parts.push(activeWorkspace || '', l1Active?.name || '', l2Active?.name || '');
     stLocation.textContent = parts.filter(Boolean).join(' \u203a ');
   }
@@ -2014,9 +2013,12 @@ type TaskLocation = {
     btnOutputsTop.classList.toggle('active', outputsMode && !fileListView.classList.contains('hidden'));
     if (!notesHandle) { sbTree.innerHTML = ''; return; }
     // Outputs folders list under the Outputs item while Outputs is open.
-    sbOutputsTree.classList.toggle('hidden', !(outputsMode && outputsHandle));
-    if (outputsMode && outputsHandle) {
-      if (!treeOutputs) treeOutputs = await listDirs(outputsHandle).catch(() => []);
+    // Only while Outputs content is on screen (its list, or an Outputs file).
+    const showOutputsTree = outputsMode && !!outputsHandle
+      && (!fileListView.classList.contains('hidden') || (isOutputsFile && !editorView.classList.contains('hidden')));
+    sbOutputsTree.classList.toggle('hidden', !showOutputsTree);
+    if (showOutputsTree) {
+      if (!treeOutputs) treeOutputs = await listDirs(outputsHandle!).catch(() => []);
       if (token !== sidebarRenderToken) return;
       sbOutputsTree.innerHTML = treeOutputs.length
         ? renderTreeRows(buildTreeRows({ top: treeOutputs, children: new Map(), expanded: new Set(), activeKey: outputsActiveFolder?.name ?? null, flat: true }), TREE_ICONS, { canCreate: false })
@@ -2071,7 +2073,7 @@ type TaskLocation = {
     if (!l2) entries.push({ label: 'New subfolder', icon: 'folderPlus', disabled: managed, run: () => void selectFolderQuiet(l1, null).then(ok => { if (ok) openNewFolderModal(2); }) });
     entries.push({ label: 'Rename…', icon: 'pen', disabled: managed, run: () => void selectFolderQuiet(l1, l2).then(ok => { if (ok) openRenameFolderModal(l2 ? 2 : 1); }) });
     entries.push({ separator: true });
-    if (folderUsesInlineList(l2, l1)) {
+    if (isInlineFolderName(l2 ?? l1)) {
       const showingArchive = archiveMode && l1Active?.name === l1 && (l2Active?.name ?? null) === l2;
       entries.push({ label: showingArchive ? 'Show current files' : 'Show archived files', icon: 'archive', run: () => void selectFolderQuiet(l1, l2).then(ok => { if (ok) return toggleArchiveMode(); }) });
     }
@@ -2480,13 +2482,15 @@ type TaskLocation = {
   // ── File list ─────────────────────────────────────────────────────────────────
 
   async function loadFiles(dirHandle: any, heading: any) {
+    const shown = heading === 'root' ? l1Active?.name : heading;
+    if (!isInlineFolderName(shown)) return showFolderPage();
     const loadGeneration = ++listLoadGeneration;
     showView('list');
     btnViewJournal.classList.add('hidden');
     let targetHandle  = dirHandle;
     let targetHeading = heading;
-    const isInbox     = heading === 'inbox';
-    const isTasksFolder = heading === 'tasks';
+    const isInbox     = shown === 'inbox';
+    const isTasksFolder = shown === 'tasks';
     btnViewJournal.classList.toggle('hidden', !isTasksFolder);
 
     if (archiveMode) {
@@ -2523,7 +2527,7 @@ type TaskLocation = {
       return;
     }
 
-    const raw = await (isTasksFolder ? listMdFiles : (l2Active && !archiveMode ? listNoteFilesRecursive : listNoteFiles))(targetHandle);
+    const raw = await listMdFiles(targetHandle);
     let workingTasks: any[] = [];
     if (isTasksFolder && !archiveMode) {
       try {
@@ -2538,19 +2542,12 @@ type TaskLocation = {
       renderEmptyFileList(fileGrid, '📂', 'No notes here yet. Hit <strong>+ New Note</strong> to create one.');
       return;
     }
-    let enriched;
-    let taskBuckets = partitionTasksBySuffix([], (file: any) => file.name, (file: any) => file.content);
-    if (isTasksFolder) {
-      const allEnriched = await Promise.all(raw.map(enrichFileContent));
-      taskBuckets = partitionTasksBySuffix(allEnriched, (f: any) => f.name, (f: any) => f.content);
-      enriched = sortTaskFiles(taskBuckets.rest);
-    } else {
-      enriched = sortFiles(raw);
-    }
+    const allEnriched = await Promise.all(raw.map(enrichFileContent));
+    const taskBuckets = partitionTasksBySuffix(allEnriched, (f: any) => f.name, (f: any) => f.content);
+    const enriched = sortTaskFiles(taskBuckets.rest);
     if (loadGeneration !== listLoadGeneration) return;
 
-    const hasTaskSections = isTasksFolder
-      && (taskBuckets.deployment.length || taskBuckets.qaReview.length || taskBuckets.deployed.length || taskBuckets.completed.length || taskBuckets.backlog.length);
+    const hasTaskSections = (taskBuckets.deployment.length || taskBuckets.qaReview.length || taskBuckets.deployed.length || taskBuckets.completed.length || taskBuckets.backlog.length);
 
     if (!enriched.length && !hasTaskSections && !workingTasks.length) {
       renderEmptyFileList(fileGrid, '📂', 'No notes here yet. Hit <strong>+ New Note</strong> to create one.');
@@ -2558,7 +2555,7 @@ type TaskLocation = {
     }
 
     fileGrid.innerHTML = '';
-    if (isTasksFolder) {
+    {
       if (!archiveMode) {
         renderTaskCountBar({
           rest:       enriched.map(f => f.name),
@@ -2599,10 +2596,7 @@ type TaskLocation = {
         fileGrid.appendChild(backlogDivider);
       }
       appendTaskSection('Backlog / Deferred', sortTaskFiles(taskBuckets.backlog), mainTaskCard);
-      return;
     }
-
-    renderNoteCards(fileGrid, enriched, esc, (file, event) => openFile(file.name, file.dir ? `${activeFolderPath()}/${file.dir}/${file.name}` : undefined, { pinned: isPinnedClick(event) }));
   }
 
   function isRootLevelNotePath(path = currentPath) {
@@ -4800,9 +4794,9 @@ type TaskLocation = {
       } else {
         populateOutputsNavRow2().catch(e => toast('Load failed: ' + e.message, 'error'));
       }
-    } else if (l1Active && !folderUsesInlineList(activeFolderHeading(), l1Active.name)) {
-      // Content folder: cancelling a note reopens that folder's notes modal.
-      void openNotesListing().catch(e => toast('Could not load notes: ' + (e?.message || e), 'error'));
+    } else if (l1Active && !activeFolderInline()) {
+      // Content folder: cancelling a note returns to that folder's page.
+      void showFolderPage().catch(e => toast('Could not load notes: ' + (e?.message || e), 'error'));
     } else {
       showView('list');
       if (l1Active) {
@@ -5569,6 +5563,7 @@ type TaskLocation = {
   // ── View switching ────────────────────────────────────────────────────────────
 
   function showView(which: any, options: { focus?: boolean } = {}) {
+    fileListView.classList.remove('as-folder');
     scheduleSidebarRender();
     const { focus = true } = options;
     renderAppView({
@@ -5982,7 +5977,7 @@ type TaskLocation = {
   async function reloadActiveList() {
     // The open listing modal, if any, owns the refresh — rebuild it in place
     // while keeping its current sort / archived toggle state.
-    const openListing = taskListing.isOpen() ? taskListing : workingListing.isOpen() ? workingListing : notesListing.isOpen() ? notesListing : null;
+    const openListing = taskListing.isOpen() ? taskListing : workingListing.isOpen() ? workingListing : null;
     if (openListing && activeListingRebuild) {
       try { openListing.refresh(await activeListingRebuild()); } catch { /* best effort */ }
       return;
@@ -5990,7 +5985,10 @@ type TaskLocation = {
     switch (listReloadMode({ outputsMode, outputsActiveFolder, l1Active, l2Active })) {
       case "outputs": await loadOutputsFiles(outputsActiveFolder); break;
       case "folder":
-        if (l1Active && !folderUsesInlineList(activeFolderHeading(), l1Active.name)) break; // notes modal owns it
+        if (l1Active && !activeFolderInline()) {
+          if (folderPageShown()) await showFolderPage();
+          break;
+        }
         await loadFiles(activeDirHandle(), activeFolderHeading());
         break;
       case "none": break;
@@ -6380,7 +6378,7 @@ type TaskLocation = {
     { id:'tasks.quick-open', title:'Open Task', category:'Tasks', keywords:['tasks quick'], isEnabled:needsGlobalTasks, run:openQuickTaskSwitcher },
     { id:'tasks.list', title:'Show Task Listing', category:'Tasks', keywords:['tasks all list'], shortcut:'Ctrl+T', isEnabled:needsGlobalTasks, run:openTaskListing },
     { id:'tasks.working-list', title:'Show Working Task Listing', category:'Tasks', keywords:['working tasks list'], shortcut:'Ctrl+W', isEnabled:needsGlobalTasks, run:openWorkingListing },
-    { id:'navigation.notes-list', title:'Show Notes Listing', category:'Navigation', keywords:['notes folder list'], shortcut:'Ctrl+L', isEnabled:needsWorkspace, run:openNotesListing },
+    { id:'navigation.notes-list', title:'Show Folder Page', category:'Navigation', keywords:['notes folder list filter'], shortcut:'Ctrl+L', isEnabled:needsWorkspace, run:focusFolderPage },
     { id:'view.theme-switcher', title:'Open Theme Switcher', category:'View', keywords:['appearance color preview'], shortcut:'Ctrl+Shift+T', isEnabled:needsWorkspace, run:openThemeSwitcher },
     { id:'editor.find', title:'Find in Document', category:'Editor', keywords:['search','find'], shortcut:'Ctrl+Shift+F', isEnabled:needsEditor, run:() => { openFind(); } },
     { id:'view.presentation', title:'Toggle Presentation Mode', category:'View', shortcut:'F12', isEnabled:needsEditor, run:() => $id('btn-presentation').click() },
@@ -7935,7 +7933,6 @@ type TaskLocation = {
 
   const taskListing = mkListingModal('modal-task-listing', 'Tasks');
   const workingListing = mkListingModal('modal-working-listing', 'Working Tasks');
-  const notesListing = mkListingModal('modal-notes-listing', 'Notes');
 
   // Row id → what the row points at, so activate / archive / restore know what
   // to do. One shared map: only one listing modal is open at a time.
@@ -8013,30 +8010,6 @@ type TaskLocation = {
       title: null,
       rows: sortListingFiles(files, sort, true, taskDisplayTitle)
         .map((file: any) => taskRow(file, [TASKS_ROOT, 'working'], { archived: false, inWorking: true, hasStatus: false })),
-    }];
-  }
-
-  async function buildNotesSections(dirHandle: any, baseParts: string[], archived: boolean, sort: ListingSort): Promise<ListingSection[]> {
-    let dir = dirHandle;
-    const folderParts = archived ? [...baseParts, 'archived'] : baseParts;
-    if (archived) {
-      try { dir = await dirHandle.getDirectoryHandle('archived'); } catch { return []; }
-    }
-    const files = await listNoteFiles(dir);
-    listingRowMeta = new Map(); listingRowSeq = 0;
-    const noteName = (name: string) => stripDocumentExtension(name);
-    return [{
-      title: null,
-      rows: sortListingFiles(files, sort, false, noteName).map((file: any) => {
-        const id = ++listingRowSeq;
-        listingRowMeta.set(id, { file, folderParts, archived, inWorking: false, hasStatus: false });
-        return {
-          id,
-          title: noteName(file.name),
-          actionLabel: archived ? 'Restore' : 'Archive',
-          actionKind: (archived ? 'restore' : 'archive') as 'archive' | 'restore',
-        };
-      }),
     }];
   }
 
@@ -8138,30 +8111,8 @@ type TaskLocation = {
     });
   }
 
-  async function openNotesListing() {
-    if (!notesHandle || !l1Active) { toast('Select a folder first', 'error'); return false; }
-    const heading = activeFolderHeading();
-    if (folderUsesInlineList(heading, l1Active.name)) return false; // these stay inline
-    const dirHandle = activeDirHandle();
-    const baseParts = l2Active ? [l1Active.name, l2Active.name] : [l1Active.name];
-    let archived = false;
-    let sort = readListingSort(NOTES_LISTING_SORT_KEY);
-    const rebuild = () => buildNotesSections(dirHandle, baseParts, archived, sort);
-    activeListingRebuild = rebuild;
-    const sections = await rebuild();
-    return notesListing.open({
-      title: `Notes · ${heading}`, sections, sort, archived,
-      emptyText: 'No notes in this folder yet.',
-      onActivate: activateListingRow,
-      onSortChange: async next => { sort = next; localStorage.setItem(NOTES_LISTING_SORT_KEY, next); return rebuild(); },
-      onArchivedToggle: async next => { archived = next; return rebuild(); },
-      onRowAction: listingRowAction(rebuild),
-      onCreate: () => createFileOfKind('note'),
-    });
-  }
-
-  const anyListingOpen = () => taskListing.isOpen() || workingListing.isOpen() || notesListing.isOpen();
-  function closeAllListings() { taskListing.close(); workingListing.close(); notesListing.close(); activeListingRebuild = null; }
+  const anyListingOpen = () => taskListing.isOpen() || workingListing.isOpen();
+  function closeAllListings() { taskListing.close(); workingListing.close(); activeListingRebuild = null; }
 
   function toggleTaskListing() {
     if (taskListing.isOpen()) { taskListing.close(); return; }
@@ -8175,12 +8126,208 @@ type TaskLocation = {
     if (!palette.classList.contains('hidden')) closeCommandPalette();
     void openWorkingListing().catch(e => toast('Could not load working tasks: ' + (e?.message || e), 'error'));
   }
-  function toggleNotesListing() {
-    if (notesListing.isOpen()) { notesListing.close(); return; }
-    closeAllListings();
-    if (!palette.classList.contains('hidden')) closeCommandPalette();
-    void openNotesListing().catch(e => toast('Could not load notes: ' + (e?.message || e), 'error'));
+  // ── Folder page (v3) ──────────────────────────────────────────────────────
+  // The main-area listing for the active folder: recursive for subfolders,
+  // direct files for a top-level folder's root (with its subfolders as chips).
+  // Rendering lives in features/notes/folder-page.ts; this is state + events.
+  const folderPageEl = $id<HTMLElement>('folder-page');
+  const FOLDER_LAYOUT_KEY = 'recallstack-folder-layout';
+  const fp = {
+    key: '', base: [] as string[], files: [] as any[], notes: [] as FolderNote[], visible: [] as FolderNote[],
+    chips: [] as FolderChip[], archived: false, filter: '', sub: '', gen: 0,
+  };
+  let fpSort: FolderSort = readListingSort(NOTES_LISTING_SORT_KEY);
+  let fpLayout: FolderLayout = localStorage.getItem(FOLDER_LAYOUT_KEY) === 'cards' ? 'cards' : 'list';
+
+  const folderPageShown = () => fileListView.classList.contains('as-folder') && !fileListView.classList.contains('hidden');
+  const folderNoteParts = (note: FolderNote) => [...fp.base, ...(fp.archived ? ['archived'] : []), ...(note.dir ? note.dir.split('/') : [])];
+  const folderNotePath = (note: FolderNote) => [...folderNoteParts(note), note.name].join('/');
+
+  function folderPageModel(): FolderPageModel {
+    const [l1, l2] = fp.base;
+    return {
+      workspace: activeWorkspace || '',
+      crumbs: [{ label: l1, key: l1 }, ...(l2 ? [{ label: l2, key: `${l1}/${l2}` }] : [])],
+      title: l2 ?? l1,
+      parentLabel: l2 ? l1 : (activeWorkspace || ''),
+      notes: fp.notes, chips: fp.chips, activeSub: fp.sub, filter: fp.filter, sort: fpSort, layout: fpLayout,
+      archived: fp.archived, canCreate: !isManagedSystemWorkspace(),
+      isPinned: note => isPinned(pinnedDocs, noteRefFor(folderNotePath(note))),
+      now: Date.now(),
+    };
   }
+
+  async function showFolderPage(options: { focusFilter?: boolean } = {}) {
+    if (!l1Active) return;
+    const base = l2Active ? [l1Active.name, l2Active.name] : [l1Active.name];
+    const key = base.join('/');
+    const gen = ++fp.gen;
+    if (key !== fp.key) Object.assign(fp, { key, archived: false, filter: '', sub: '', notes: [] });
+    fp.base = base;
+    const dir = activeDirHandle();
+    let files: any[] = [];
+    if (fp.archived) {
+      try { files = await listNoteFiles(await dir.getDirectoryHandle('archived')); } catch { /* none archived yet */ }
+    } else {
+      files = await (l2Active ? listNoteFilesRecursive : listNoteFiles)(dir);
+    }
+    const chips: FolderChip[] = l2Active || fp.archived ? [] : (await listDirs(dir).catch(() => []))
+      .filter(d => !SYSTEM_FOLDER_NAMES.has(d.name.toLowerCase()) && !['archived', 'assets'].includes(d.name.toLowerCase()))
+      .map(d => ({ label: d.name, kind: 'nav' as const, key: `${base[0]}/${d.name}` }));
+    if (gen !== fp.gen) return;
+    // Keep excerpts already read for unchanged files.
+    const excerpts = new Map(fp.notes.map(n => [`${n.dir}/${n.name}:${n.mtime}`, n.excerpt]));
+    fp.files = files;
+    fp.notes = files.map(f => ({ name: f.name, dir: f.dir || '', mtime: f.mtime, excerpt: excerpts.get(`${f.dir || ''}/${f.name}:${f.mtime}`) }));
+    fp.chips = l2Active ? nestedDirChips(fp.notes) : chips;
+    if (fp.sub && !fp.chips.some(c => c.kind === 'sub' && c.key === fp.sub)) fp.sub = '';
+    const scroller = folderPageEl.querySelector('.fp-scroll');
+    const keepScroll = folderPageShown() && scroller ? scroller.scrollTop : 0;
+    showView('list');
+    fileListView.classList.add('as-folder');
+    renderFolderPageFull();
+    folderPageEl.querySelector('.fp-scroll')!.scrollTop = keepScroll;
+    if (options.focusFilter) focusFolderFilter();
+    void loadFolderExcerpts(gen);
+  }
+
+  function renderFolderPageFull() {
+    const filterFocused = document.activeElement?.id === 'fp-filter';
+    fp.visible = visibleNotes(fp.notes, fp.filter, fpSort, fp.sub);
+    folderPageEl.innerHTML = renderFolderPage(folderPageModel(), fp.visible, icon as IconFn);
+    if (filterFocused) focusFolderFilter(false);
+  }
+
+  function renderFolderPageBody() {
+    const model = folderPageModel();
+    fp.visible = visibleNotes(fp.notes, fp.filter, fpSort, fp.sub);
+    $id('fp-body').innerHTML = renderFolderBody(model, fp.visible, icon as IconFn);
+    $id('fp-count').textContent = folderCountLabel(model, fp.visible.length);
+  }
+
+  function focusFolderFilter(select = true) {
+    const input = folderPageEl.querySelector<HTMLInputElement>('#fp-filter');
+    if (!input) return;
+    input.focus();
+    if (select) input.select(); else input.setSelectionRange(input.value.length, input.value.length);
+  }
+
+  // One-line previews for the first notes, read in small batches after render.
+  async function loadFolderExcerpts(gen: number) {
+    const fileFor = new Map(fp.notes.map((note, i) => [note, fp.files[i]]));
+    const todo = visibleNotes(fp.notes, '', fpSort, fp.sub).filter(n => n.excerpt === undefined).slice(0, 120);
+    for (let i = 0; i < todo.length; i += 12) {
+      await Promise.all(todo.slice(i, i + 12).map(async note => {
+        try {
+          const file: any = await fileFor.get(note).handle.getFile();
+          note.excerpt = excerptFrom(await (file.slice ? file.slice(0, 2048) : file).text());
+        } catch { note.excerpt = ''; }
+      }));
+      if (gen !== fp.gen || !folderPageShown()) return;
+      folderPageEl.querySelectorAll<HTMLElement>('[data-index]').forEach(el => {
+        const note = fp.visible[Number(el.dataset.index)];
+        const target = el.querySelector('.r-excerpt, .c-excerpt');
+        if (note?.excerpt !== undefined && target && !target.textContent) target.textContent = note.excerpt;
+      });
+    }
+  }
+
+  async function focusFolderPage() {
+    if (!notesHandle || !l1Active || outputsMode) { toast('Select a folder first', 'error'); return; }
+    if (activeFolderInline()) { await loadFiles(activeDirHandle(), activeFolderHeading()); return; }
+    if (folderPageShown()) focusFolderFilter();
+    else await showFolderPage({ focusFilter: true });
+  }
+
+  async function openFolderNote(index: number, keep: boolean) {
+    const note = fp.visible[index];
+    if (!note) return;
+    await openFile(note.name, folderNotePath(note), { pinned: keep });
+  }
+
+  async function folderRowAction(act: string, index: number) {
+    const note = fp.visible[index];
+    if (!note) return;
+    if (act === 'row-pin') {
+      pinnedDocs = togglePin(pinnedDocs, noteRefFor(folderNotePath(note)));
+      persistDocRefs();
+      scheduleSidebarRender();
+      renderFolderPageBody();
+      return;
+    }
+    const meta = { file: fp.files[fp.notes.indexOf(note)], folderParts: folderNoteParts(note), archived: fp.archived, inWorking: false, hasStatus: false };
+    try {
+      if (fp.archived) await restoreListingFileFromArchive(meta); else await moveListingFileToArchive(meta);
+    } catch (error: any) {
+      toast('Could not move file: ' + (error?.message || error), 'error');
+    }
+    await showFolderPage();
+  }
+
+  folderPageEl.addEventListener('click', (event) => {
+    const target = event.target as Element;
+    const actEl = target.closest<HTMLElement>('[data-act]');
+    const item = target.closest<HTMLElement>('[data-index]');
+    const act = actEl?.dataset.act;
+    const run = (job: Promise<unknown> | unknown) => void Promise.resolve(job).catch((error: any) => toast(error?.message || String(error), 'error'));
+    if (act === 'row-pin' || act === 'row-archive') { run(folderRowAction(act, Number(item?.dataset.index))); return; }
+    if (item) { run(openFolderNote(Number(item.dataset.index), isPinnedClick(event as MouseEvent))); return; }
+    switch (act) {
+      case 'ws': openWorkspaceMenu(); break;
+      case 'crumb': { const [l1, l2 = null] = actEl!.dataset.key!.split('/'); run(refreshFolderNavigation(l1, l2, !l2)); break; }
+      case 'chip':
+        if (actEl!.dataset.kind === 'nav') { const [l1, l2] = actEl!.dataset.key!.split('/'); run(refreshFolderNavigation(l1, l2)); }
+        else { fp.sub = fp.sub === actEl!.dataset.key ? '' : actEl!.dataset.key!; renderFolderPageFull(); }
+        break;
+      case 'new': run(executeCommand('file.new')); break;
+      case 'sort':
+        fpSort = fpSort === 'alpha' ? 'mtime' : 'alpha';
+        localStorage.setItem(NOTES_LISTING_SORT_KEY, fpSort);
+        renderFolderPageFull();
+        break;
+      case 'archived': fp.archived = !fp.archived; fp.sub = ''; run(showFolderPage()); break;
+      case 'layout':
+        fpLayout = actEl!.dataset.v === 'cards' ? 'cards' : 'list';
+        localStorage.setItem(FOLDER_LAYOUT_KEY, fpLayout);
+        renderFolderPageFull();
+        break;
+    }
+  });
+  folderPageEl.addEventListener('dblclick', (event) => {
+    const item = (event.target as Element).closest<HTMLElement>('[data-index]');
+    if (item && !(event.target as Element).closest('[data-act]')) void openFolderNote(Number(item.dataset.index), true);
+  });
+  folderPageEl.addEventListener('input', (event) => {
+    if ((event.target as HTMLElement).id !== 'fp-filter') return;
+    fp.filter = (event.target as HTMLInputElement).value;
+    renderFolderPageBody();
+  });
+  folderPageEl.addEventListener('keydown', (event) => {
+    const target = event.target as HTMLElement;
+    const items = [...folderPageEl.querySelectorAll<HTMLElement>('[data-index]')];
+    const keep = event.ctrlKey || event.metaKey;
+    if (target.id === 'fp-filter') {
+      if (event.key === 'ArrowDown' && items.length) { event.preventDefault(); items[0].focus(); }
+      else if (event.key === 'Enter' && items.length) { event.preventDefault(); void openFolderNote(0, keep); }
+      else if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        if (fp.filter) { fp.filter = ''; (target as HTMLInputElement).value = ''; renderFolderPageBody(); } else target.blur();
+      }
+      return;
+    }
+    const index = items.indexOf(target);
+    if (index < 0) return;
+    const cards = fpLayout === 'cards';
+    const step = event.key === 'ArrowDown' || (cards && event.key === 'ArrowRight') ? 1
+      : event.key === 'ArrowUp' || (cards && event.key === 'ArrowLeft') ? -1 : 0;
+    if (step) {
+      event.preventDefault();
+      const next = items[index + step];
+      if (next) next.focus(); else if (step < 0) focusFolderFilter(false);
+    } else if (event.key === 'Enter') { event.preventDefault(); void openFolderNote(index, keep); }
+    else if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); focusFolderFilter(false); }
+  });
 
   // ── Keybinding help modal (Ctrl+K) ─────────────────────────────────────────
   const keybindingsModal = document.createElement('div');
@@ -8586,7 +8733,7 @@ type TaskLocation = {
       return;
     }
 
-    if (mod && plain && key === 'l') { e.preventDefault(); toggleNotesListing(); return; }
+    if (mod && plain && key === 'l') { e.preventDefault(); void focusFolderPage(); return; }
     if (mod && e.shiftKey && !e.altKey && key === 't') { e.preventDefault(); toggleThemeSwitcher(); return; }
     if (mod && plain && key === 'k') { e.preventDefault(); toggleKeybindingsModal(); return; }
     if (mod && plain && key === 'p') {

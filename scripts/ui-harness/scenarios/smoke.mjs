@@ -4,7 +4,29 @@ export default async function smoke(page) {
   await page.shot("01-start");
   const steps = [
     ["02-tree-expanded", async () => { await page.click('#sb-tree .tree-row[data-key="Projects"] [data-tree-act="toggle"]'); await page.sleep(300); }],
-    ["03-subfolder-listing", async () => { await page.click('#sb-tree .tree-row[data-key="Projects/RecallStack"]', { wait: 600 }); }],
+    ["03-folder-page", async () => {
+      await page.click('#sb-tree .tree-row[data-key="Projects/RecallStack"]', { wait: 600 });
+      await page.waitFor("#folder-page .fp-row");
+      const rows = await page.eval(() => document.querySelectorAll("#folder-page .fp-row").length);
+      if (rows < 2) throw new Error(`expected folder rows, got ${rows}`);
+    }],
+    ["03b-folder-filter-cards", async () => {
+      await page.key("l", { ctrl: true, wait: 300 });
+      if (!await page.eval(() => document.activeElement?.id === "fp-filter")) throw new Error("Ctrl+L did not focus the folder filter");
+      await page.type("re-imagining");
+      await new Promise(r => setTimeout(r, 200));
+      const rows = await page.eval(() => document.querySelectorAll("#folder-page .fp-row").length);
+      if (rows !== 1) throw new Error(`filter should leave 1 row, got ${rows}`);
+      await page.key("Escape");
+      await page.click('#folder-page [data-act="layout"][data-v="cards"]', { wait: 300 });
+      if (!await page.eval(() => !!document.querySelector("#folder-page .fp-card"))) throw new Error("cards layout did not render");
+      await page.shot("03b-folder-cards");
+      await page.click('#folder-page [data-act="layout"][data-v="list"]', { wait: 200 });
+    }],
+    ["03c-folder-root", async () => {
+      await page.click('#sb-tree .tree-row[data-key="Projects"]', { wait: 600 });
+      if (!await page.eval(() => document.querySelectorAll('#folder-page [data-act="chip"][data-kind="nav"]').length >= 2)) throw new Error("root page should list subfolder chips");
+    }],
     ["04-workspace-menu", async () => { await page.key("Escape"); await page.click("#sb-workspace"); }],
     ["05-folder-menu", async () => { await page.key("Escape"); await page.click('#sb-tree .tree-row[data-key="Projects"] [data-tree-act="menu"]'); if (!await page.eval(() => !!document.querySelector(".ui-menu"))) throw new Error("folder menu did not open"); }],
     ["06-tasks", async () => { await page.key("Escape"); await page.click("#btn-task-listing", { wait: 500 }); }],
@@ -18,7 +40,8 @@ export default async function smoke(page) {
     }],
     ["12-pin-doc", async () => {
       await page.click('#sb-tree .tree-row[data-key="Projects/RecallStack"]', { wait: 700 });
-      await page.key("Enter", { wait: 800 });
+      await page.eval(() => [...document.querySelectorAll("#folder-page .fp-row")].find(r => /brief/i.test(r.textContent)).click());
+      await new Promise(r => setTimeout(r, 800));
       await page.click("#btn-pin-doc", { wait: 400 });
       await page.waitFor("#sb-pinned-list .sb-doc");
       const pinned = await page.eval(() => document.querySelectorAll("#sb-pinned-list .sb-doc").length);

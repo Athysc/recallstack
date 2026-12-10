@@ -1,4 +1,4 @@
-import { documentExtension, documentKind, stripDocumentExtension } from "../editor/document-kind.ts";
+import { stripDocumentExtension } from "../editor/document-kind.ts";
 import type { ListedFile } from "../../services/filesystem";
 
 export type FileSortMode = "mtime" | "alpha";
@@ -161,23 +161,5 @@ export function renderInboxFileGroups(
       section.appendChild(card);
     });
     container.appendChild(section);
-  });
-}
-
-export function renderNoteCards(
-  container: HTMLElement,
-  files: ListedFile[],
-  escape: (value: string) => string,
-  onOpen: (file: ListedFile, event: MouseEvent) => void,
-): void {
-  container.replaceChildren();
-  files.forEach(file => {
-    const card = document.createElement("div");
-    card.className = "file-card";
-    const kind = documentKind(file.name);
-    const icon = FILE_TYPE_GROUPS.find(group => group.key === (kind === "code" ? "text" : kind))!.icon;
-    card.innerHTML = `<span class="file-icon">${icon}</span><span class="file-name">${escape(stripDocumentExtension(file.name))}</span>${file.dir ? `<span class="file-meta" title="${escape(file.dir)}">${escape(file.dir)}/</span>` : ""}<span class="file-meta">${formatMtime(file.mtime)}</span><span class="file-ext">${documentExtension(file.name) || ".md"}</span>`;
-    card.addEventListener("click", event => onOpen(file, event));
-    container.appendChild(card);
   });
 }

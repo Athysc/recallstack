@@ -248,7 +248,7 @@ Each phase lists **scope**, **files**, and **done when**. Commit message format:
 | 1 Design foundation + harness | done | (see git log) | v3 tokens/primitives (`ui-` prefix), icon registry, menu component, UI harness |
 | 2 App shell + sidebar | done | (see git log) | Sidebar (workspace menu, search, nav, folder tree, footer), status bar, Ctrl+\\ rail; nav rows removed |
 | 3 Pinned + Recent | done | (see git log) | Sidebar Pinned (cross-workspace, drag reorder, ⋯ menu) + per-workspace Recent; toolbar pin; Outputs folders nest under the Outputs item; migration + orphan view lazy-loaded |
-| 4 Folder pages | pending | | |
+| 4 Folder pages | done | (see git log) | Folder page replaces Notes modal + note-card grid; Ctrl+L focuses filter; hljs core stub freed 21 KB |
 | 5 Tasks board / Working | pending | | |
 | 6 Document view | pending | | |
 | 7 Inspector | pending | | |
@@ -355,4 +355,27 @@ _Update at the end of each phase: what's done, what's half-done, gotchas._
   - Button/glow variables now default from the palette in `src/ui/styles/tokens.css`.
   - Saved ids that are gone fall back via `LEGACY_LIGHT_THEME_IDS` (light → Mocha Light, else Dark).
   - Phase 9 settings work: the theme picker only needs to show two built-ins plus any extras.
-- Next: Phase 4 (folder pages).
+- Phase 4 (done):
+  - Pure renderer `src/features/notes/folder-page.ts` (tested in `tests/frontend/folder-page.test.ts`):
+    `visibleNotes`, `nestedDirChips`, `excerptFrom`, `relativeTime`, `renderFolderPage/Body`.
+    CSS in `src/ui/styles/v3/folder.css`.
+  - The page lives in `#folder-page` inside `#file-list-view`; `.as-folder` on the list view hides
+    the legacy header/grid. `showView()` always clears `.as-folder`, `showFolderPage()` sets it, so
+    every other list writer (Outputs, inbox, tasks, orphans) keeps working untouched.
+  - Runtime block "Folder page (v3)" (after the task listing toggles): state `fp`, `showFolderPage`,
+    `focusFolderPage` (Ctrl+L + palette `navigation.notes-list`), row pin / archive / restore,
+    keyboard (filter ↓/Enter/Esc, rows ↑↓/Enter/Ctrl+Enter/Esc), excerpts read lazily (first 120).
+  - `loadFiles()` now only serves folders named `inbox`/`tasks` (`isInlineFolderName`,
+    `activeFolderInline()`); any other call delegates to `showFolderPage()`, so rename/cancel/
+    reload paths needed no changes. `reloadActiveList` refreshes the page when it is showing.
+  - Top-level folder click shows its root page (direct files + subfolder chips that navigate);
+    subfolders list recursively with nested-dir chips that filter.
+  - Removed: Notes listing modal (`notesListing`, `openNotesListing`, `buildNotesSections`,
+    `toggleNotesListing`), `renderNoteCards`, runtime `sortFiles`. The listing modal remains for
+    Tasks/Working until Phase 5.
+  - Size: the bundled highlight.js core (no grammars) was replaced by a two-function stub in
+    `app/bootstrap.ts` (the full bundle still loads on the first code block): −21 KB initial.
+    Initial JS 377,977 bytes.
+  - Also fixed: Outputs sub-tree and status bar no longer claim Outputs while another document
+    is open; status bar shows the open document's location.
+- Next: Phase 5 (tasks board, task list, Working).

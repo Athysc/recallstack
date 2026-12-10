@@ -65,8 +65,8 @@ export const KEY_BINDINGS: readonly KeyBinding[] = [
   {
     id: "notes.list",
     combo: "Ctrl+L",
-    label: "Notes listing",
-    description: "Browse the current folder's notes in a listing modal.",
+    label: "Folder page",
+    description: "Show the current folder's page and focus its filter.",
     category: "Navigation",
   },
   {

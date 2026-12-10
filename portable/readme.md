@@ -71,7 +71,7 @@ These shortcuts are available throughout the main application:
 | **Ctrl + P** | **Command Palette** — find and run application commands, search notes and tags, open help |
 | **Ctrl + Shift + T** | **Theme switcher** — arrow through themes with a live preview; Enter applies |
 | **Ctrl + Space** | **Open Tabs selector** — switch between every currently open Note, Task, Working Task, Journal, or Output tab |
-| **Ctrl + L** | **Notes listing** — the current folder's notes in a listing modal (with an *Archive* toggle); folder clicks open it too |
+| **Ctrl + L** | **Folder page** — show the current folder's notes and focus the filter; clicking a folder opens it too |
 | **Ctrl + T** | **Task listing** — every workspace task, grouped by status and color-coded by priority, with **→ Working** / **Archive** per row |
 | **Ctrl + W** | **Working Task listing** — `tasks/working/`, color-coded, with a **← Task** toggle per row |
 | **Ctrl + J** | **Daily Journal** — open or focus today's journal note |
@@ -315,7 +315,7 @@ Shows folders inside `Data/[workspace]/`.
 | Daily Journal icon *(colored)* | Open or focus today’s pinned Daily Journal tab (`Ctrl+J`) |
 | Task listing icon | Open the Task listing modal (`Ctrl+T`) |
 | Working Task listing icon *(colored)* | Open the Working Task listing modal (`Ctrl+W`) |
-| Folder / subfolder buttons | Select the folder and open its Notes listing modal (`Ctrl+L` reopens it) |
+| Folders in the sidebar | Open the folder page: notes (subfolders list nested notes too), filter, sort, Archived toggle, list/cards layout (`Ctrl+L` focuses the filter) |
 | Folder buttons *(default)* | Select a folder; one button per folder |
 | Folder dropdown *(combo mode)* | Single dropdown spanning the full row; switch folders by selecting from it |
 
@@ -592,7 +592,7 @@ Commands are shown or enabled based on context — most **File** and **Editor** 
 | Edit / Preview | `I` (edit) · `Esc` (preview) |
 | Change Theme *(opens an argument list)* | — |
 | Open Theme Switcher | `Ctrl+Shift+T` |
-| Show Notes Listing | `Ctrl+L` |
+| Show Folder Page | `Ctrl+L` |
 
 #### Editor
 
@@ -628,15 +628,18 @@ Commands are shown or enabled based on context — most **File** and **Editor** 
 
 ## Listing Modals (Notes / Tasks / Working Tasks)
 
-Note, task, and working-task browsing all happen in a centered listing modal
-sized to 80% × 60% of the window, so the editor and preview stay visible behind
-it:
+Task and working-task browsing happen in a centered listing modal sized to
+80% × 60% of the window, so the editor and preview stay visible behind it.
+Folders open as a **folder page** in the main area instead (see below).
 
 - **Ctrl + T** — **Task listing** for the workspace `tasks/` folder.
 - **Ctrl + W** — **Working Task listing** for `tasks/working/`.
-- **Ctrl + L** — **Notes listing** for the currently selected folder. Clicking a
-  folder or subfolder in the nav bar opens it automatically (Inbox and Outputs
-  still use the inline list).
+- **Ctrl + L** — the **folder page** for the current folder, with its filter
+  focused. A folder page shows breadcrumbs, a note count, subfolder chips, a
+  filter, **Last modified / A–Z** sort, an **Archived** toggle and a list or
+  cards layout. Click a note to preview it, Ctrl+click or double-click to keep
+  its tab; each row can pin the note to the sidebar or archive / restore it.
+  Folders named `inbox` or `tasks` still use the inline list.
 
 Every list uses the coded-jump navigation: arrow keys or **J / K** to move, a
 displayed one- or two-letter code to jump instantly, **Enter** to open, **Ctrl +
@@ -663,7 +666,6 @@ Enter** to open pinned, **Esc** to close.
 - **Task listing → any status section**: **Archive** moves the task into
   `tasks/archived/`.
 - **Working Task listing**: **← Task** returns the task to `tasks/`.
-- **Notes listing**: **Archive** moves the note into that folder's `archived/`.
 - **When showing archived**: every row's button is **Restore**, moving the file
   back out of `archived/`.
 
@@ -735,7 +737,7 @@ keys are case-insensitive.
 | Shortcut | Action |
 |---|---|
 | `Ctrl+J` | Open or focus today's Daily Journal |
-| `Ctrl+L` | Toggle the Notes listing modal for the current folder |
+| `Ctrl+L` | Show the current folder's page and focus its filter |
 | `Ctrl+T` | Toggle the Task listing modal |
 | `Ctrl+W` | Toggle the Working Task listing modal |
 | `Ctrl+/` *(also `Ctrl+Shift+F` when no document is open)* | Focus the workspace search box |
