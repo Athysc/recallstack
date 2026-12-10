@@ -113,6 +113,7 @@
   /* Muted, theme-derived accents for editor toolbar icon actions. */
   .editor-toolbar .toolbar-accent-new-file { color: color-mix(in srgb, var(--mauve) 62%, var(--overlay1)); }
   .editor-toolbar .toolbar-accent-presentation { color: color-mix(in srgb, var(--lavender) 62%, var(--overlay1)); }
+  .editor-toolbar .toolbar-accent-reveal { color: color-mix(in srgb, var(--yellow) 62%, var(--overlay1)); }
   .editor-toolbar .toolbar-accent-copy-md { color: color-mix(in srgb, var(--sapphire) 62%, var(--overlay1)); }
   .editor-toolbar .toolbar-accent-copy-html { color: color-mix(in srgb, var(--blue) 62%, var(--overlay1)); }
   .editor-toolbar .toolbar-accent-copy-path { color: color-mix(in srgb, var(--lavender) 62%, var(--overlay1)); }

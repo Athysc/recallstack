@@ -39,7 +39,9 @@ import {
   rememberClosedTab,
   remapTabPaths as remapOpenTabPaths,
   reorderTabs as reorderOpenTabs,
+  isMissingFileError,
   syncTabFromDocument,
+  tabsCarriedAcrossWorkspaceSwitch,
   type EditorTab,
 } from "../features/editor/tabs";
 import { renderAppView } from "../features/editor/view-controller";
@@ -286,6 +288,10 @@ type TaskLocation = {
   // { id, path, title, isNew, dirty, isOutputsFile, outputsFileHandle, outputsDirHandle,
   //   returnToOutputs }
   let tabs: EditorTab[] = [];
+  // The error behind the most recent failed load*IntoEditor() call, so
+  // activateTab() can tell "file is gone" (drop the tab) from any other
+  // failure (keep the tab).
+  let lastDocumentLoadError: unknown = null;
   let activeTabId: number | null = null;
   let nextTabId           = 1;
   let closedTabHistory: Array<{ path: string; title: string }> = [];
@@ -370,6 +376,7 @@ type TaskLocation = {
   const btnConvertToNote   = $id('btn-convert-to-note');
   const btnMakeCopy        = $id('btn-make-copy');
   const btnCopyMd          = $id('btn-copy-md');
+  const btnRevealFile      = $id('btn-reveal-file');
   const btnCopyHtml        = $id('btn-copy-html');
   const btnCopyPath        = $id('btn-copy-path');
   const btnCopyInternalLink = $id('btn-copy-internal-link');
@@ -1311,20 +1318,23 @@ type TaskLocation = {
     return openChosenWorkspace(handle, true);
   }
 
-  async function switchWorkspace(ws: WorkspaceDirectory, options: NavigationOptions = {}) {
-    if (!await checkUnsavedNewNote()) return;
+  // Resolves true once `ws` is the active workspace, false when the switch was
+  // cancelled (unsaved new note declined, or the outgoing document could not
+  // be saved) — callers that go on to load a file from `ws` must check it.
+  async function switchWorkspace(ws: WorkspaceDirectory, options: NavigationOptions = {}): Promise<boolean> {
+    if (!await checkUnsavedNewNote()) return false;
     const changingWorkspace = !!currentWorkspace && currentWorkspace !== ws;
     let carriedPinnedTabs: EditorTab[] = [];
     if (changingWorkspace) {
-      if (!await autoSaveIfDirty(true)) return;
-      // Opened pinned tabs stay visible after a workspace switch. The single
-      // unpinned "dynamic" tab is scratch and is dropped; outputs/external and
-      // global task/journal tabs aren't workspace-scoped, so the daily journal
-      // and any pinned task tabs are carried across (one global file, one tab).
+      if (!await autoSaveIfDirty(true)) return false;
+      // Opened pinned tabs stay visible after a workspace switch (including
+      // the Extra Data Folder and sys workspaces). The single unpinned
+      // "dynamic" tab is scratch and is dropped; outputs/external and global
+      // task/journal tabs aren't workspace-scoped, so they are carried across
+      // along with the daily journal (one global file, one tab).
       const carryDailyJournal = tabs.some(tab =>
         isProtectedDailyJournalTab(tab) && isGlobalTasksPath(tab.path));
-      carriedPinnedTabs = tabs.filter(tab =>
-        tab.pinned && !tab.isOutputsFile && !tab.isExternalFile);
+      carriedPinnedTabs = tabsCarriedAcrossWorkspaceSwitch(tabs);
       resetWorkspaceSessionState();
       if (carryDailyJournal) protectedDailyJournalPath = todaysDailyJournalPath();
       if (carriedPinnedTabs.length) {
@@ -1367,6 +1377,7 @@ type TaskLocation = {
     if (performance.getEntriesByName('recallstack:workspace-native-ready').length) {
       performance.measure('recallstack:workspace-ui-open', 'recallstack:workspace-open-start', 'recallstack:workspace-ui-ready');
     }
+    return true;
   }
 
   function renderWorkspaceSwitcher(activeName: any) {
@@ -2197,6 +2208,7 @@ type TaskLocation = {
       enterReadingModeForOpenDoc();
       return true;
     } catch (e: any) {
+      lastDocumentLoadError = e;
       if (e?.name === 'NotFoundError' && outputsActiveFolder) {
         toast('Output file no longer exists; refreshed Outputs.', 'error');
         await loadOutputsFiles(outputsActiveFolder);
@@ -2307,7 +2319,8 @@ type TaskLocation = {
       enterReadingModeForOpenDoc();
       return true;
     } catch (e: any) {
-      toast('Could not open file: ' + e.message, 'error');
+      lastDocumentLoadError = e;
+      toast('Could not open file: ' + (e?.message || e), 'error');
       return false;
     }
   }
@@ -2772,7 +2785,7 @@ type TaskLocation = {
     }
     if (!await checkUnsavedNewNote()) return;
     if (!await autoSaveIfDirty()) return;
-    if (activeWorkspace !== ws.name) await switchWorkspace(ws);
+    if (activeWorkspace !== ws.name && !await switchWorkspace(ws)) return;
     await openFile(relPath.split('/').at(-1)!, relPath, { pinned });
   }
 
@@ -3017,8 +3030,17 @@ type TaskLocation = {
     if (!tabStripEl) return;
     tabStripEl.replaceChildren();
     syncReturnToTabButton();
-    if (!tabs.length) { tabStripEl.classList.add('hidden'); return; }
+    // The strip is a permanent fixture: it stays visible in every workspace
+    // (including the Extra Data Folder), in Outputs, and on list/search/calendar
+    // views, even with nothing open — so pinned tabs are always one click away.
     tabStripEl.classList.remove('hidden');
+    if (!tabs.length) {
+      const empty = document.createElement('span');
+      empty.className = 'tab-strip-empty';
+      empty.textContent = 'No open tabs — Ctrl+click a file to pin it';
+      tabStripEl.appendChild(empty);
+      return;
+    }
     tabs.forEach(tab => {
       const item = document.createElement('div');
       item.className = 'tab-strip-item'
@@ -3217,6 +3239,7 @@ type TaskLocation = {
       saveLastView('file', notesRelPath);
       return true;
     } catch (e: any) {
+      lastDocumentLoadError = e;
       const message = e?.message || String(e || 'Unknown file error');
       if (options.restoringLastView) {
         console.warn(`Skipped unavailable saved file "${notesRelPath}"`, e);
@@ -3297,7 +3320,13 @@ type TaskLocation = {
 
   // Switches the shared editor/preview to another already-open tab, gated by
   // the same unsaved-changes flow as any other navigation away from a document.
-  async function activateTab(tabId: any) {
+  //
+  // A failed load never silently closes a tab unless the file itself is gone:
+  // folder lookups, asset/draft reads and editor errors also make the loaders
+  // return false, and treating those as "deleted" used to close pinned tabs on
+  // click. `isFallback` marks the recovery activation below so one failure can
+  // never cascade into closing further tabs.
+  async function activateTab(tabId: any, options: { isFallback?: boolean } = {}): Promise<boolean> {
     const target = tabs.find(t => t.id === tabId);
     if (!target) return false;
     // Lists, search, and calendar can be shown while the active tab remains
@@ -3310,6 +3339,7 @@ type TaskLocation = {
     if (!await checkUnsavedNewNote()) return false;
     if (!await autoSaveIfDirty()) return false;
     syncActiveTabFromState();
+    const previousActiveId = activeTabId;
     // A pinned tab kept from a different workspace realigns the active
     // workspace (and, via loadFileIntoEditor -> syncNavToPath below, the top
     // folder + subfolder) back to the file it points at. Global task/journal
@@ -3321,21 +3351,41 @@ type TaskLocation = {
         toast(`Workspace “${target.workspace}” is no longer available`, 'error');
         return false;
       }
-      await switchWorkspace(targetWs, { restoreView: false });
+      // A cancelled switch leaves the old workspace active; loading the tab's
+      // workspace-relative path there would fail (and used to drop the tab).
+      if (!await switchWorkspace(targetWs, { restoreView: false })
+          || activeWorkspace !== target.workspace) {
+        renderTabStrip();
+        return false;
+      }
     }
+    // The workspace switch (or its daily-journal landing) may have rebuilt the
+    // tab list; bail out quietly if this tab is no longer part of it.
+    if (!tabs.includes(target)) return false;
     activeTabId = tabId;
+    lastDocumentLoadError = null;
     const ok = target.isOutputsFile
       ? await loadOutputsFileIntoEditor(target)
       : target.isExternalFile
         ? await loadExternalFileIntoEditor(target)
         : await loadFileIntoEditor(target.path!, {});
     if (!ok) {
-      // The file behind this tab is gone (e.g. deleted outside RecallStack) —
-      // drop the tab and fall back to another one, or to an empty state.
-      tabs = tabs.filter(t => t.id !== tabId);
+      const fileIsGone = isMissingFileError(lastDocumentLoadError);
+      // Only a file deleted/moved outside RecallStack loses its tab; the daily
+      // journal tab is never dropped (it is re-seeded on demand).
+      if (fileIsGone && !isProtectedDailyJournalTab(target)) {
+        tabs = tabs.filter(t => t.id !== tabId);
+      }
       activeTabId = null;
-      if (tabs.length) await activateTab(tabs[0].id);
-      else showEmptyEditorState();
+      // Reload a real document into the shared editor so its state (current
+      // path, content) never points at the tab that failed to open. Prefer the
+      // tab the user came from; fallbacks themselves never recurse further.
+      const fallback = options.isFallback ? null
+        : tabs.find(t => t.id === previousActiveId && t.id !== tabId)
+          || (fileIsGone ? tabs.find(t => t.id !== tabId) : null)
+          || null;
+      if (fallback) await activateTab(fallback.id, { isFallback: true });
+      else if (!activeTabRecord()) showEmptyEditorState();
       renderTabStrip();
       return false;
     }
@@ -6399,7 +6449,7 @@ type TaskLocation = {
     { id:'tools.rebuild-index', title:'Rebuild Search Index', category:'Tools', isVisible:(state: any) =>state.nativeDesktop, isEnabled:desktopOnly, run:() => { openSafetyTools(); return runSafetyAction('rebuild'); } },
     { id:'tools.backup', title:'Backup Workspace', category:'Tools', isVisible:(state: any) =>state.nativeDesktop, isEnabled:desktopOnly, run:() => { openSafetyTools(); return runSafetyAction('backup'); } },
     { id:'tools.git-status', title:'Show Git Status', category:'Tools', isVisible:(state: any) =>state.nativeDesktop, isEnabled:desktopOnly, run:() => { openSafetyTools(); return runSafetyAction('git'); } },
-    { id:'workspace.reveal-file', title:'Reveal Current File', category:'Workspace', isVisible:(state: any) =>state.nativeDesktop, isEnabled:(state: any) => needsEditor(state) && !isExternalFile, disabledReason:()=>isExternalFile ? 'Not available for external files' : 'Open a note first', run:() => window.__recallstackNative!.revealPath(appLocalPathForCurrentFile()) },
+    { id:'workspace.reveal-file', title:'Reveal Current File', category:'Workspace', isVisible:(state: any) =>state.nativeDesktop, isEnabled:(state: any) => needsEditor(state), disabledReason:()=>'Open a note first', run:revealCurrentFileInFileManager },
     { id:'workspace.reveal-folder', title:'Reveal Workspace Folder', category:'Workspace', isVisible:(state: any) =>state.nativeDesktop, isEnabled:needsWorkspace, run:() => window.__recallstackNative!.revealWorkspace() },
     { id:'workspace.close-app', title:'Close RecallStack', category:'Workspace', isVisible:(state: any) =>state.nativeDesktop, run:() => window.__recallstackNative!.closeApp() },
   ].forEach(registerCommand);
@@ -6535,6 +6585,33 @@ type TaskLocation = {
     await saveNote();
   });
   btnMakeCopy.addEventListener('click', makeCopy);
+  // Opens the OS file manager (Explorer on Windows, the desktop's file manager
+  // on Linux) on the folder holding the current file, selecting the file where
+  // the platform supports it. Desktop-only: browser mode has no OS paths, so
+  // the button stays hidden there.
+  async function revealCurrentFileInFileManager() {
+    const native = window.__recallstackNative;
+    if (!native?.active) { toast('Opening the file manager needs the desktop app', 'error'); return; }
+    if (!currentPath || isNew) { toast('Save the file first, then open its folder', 'error'); return; }
+    try {
+      if (isExternalFile || isOutputsFile) {
+        // Both carry a real absolute OS path: the external tab's path, or the
+        // Outputs file's native handle path (Outputs can live anywhere on disk).
+        const absolutePath = isExternalFile
+          ? currentExternalPath
+          : (currentOutputsFh as unknown as { path?: string } | null)?.path;
+        if (!absolutePath) throw new Error('this file has no location on disk');
+        await native.externalReveal(absolutePath);
+      } else {
+        await native.revealPath(appLocalPathForCurrentFile());
+      }
+    } catch (error: any) {
+      toast('Could not open the folder: ' + (error?.message || error), 'error');
+    }
+  }
+  btnRevealFile.classList.toggle('hidden', !window.__recallstackNative?.active);
+  btnRevealFile.addEventListener('click', () => void revealCurrentFileInFileManager());
+
   btnCopyMd.addEventListener('click', async () => {
     try {
       await copyPlainText(mdEditor.value);
@@ -8080,9 +8157,9 @@ type TaskLocation = {
     const rebuild = () => buildTaskSections(archived, sort);
     activeListingRebuild = rebuild;
     const sections = await rebuild();
-    if (!sections.length && !archived) { toast('No tasks found'); return false; }
     return taskListing.open({
       title: 'Tasks', sections, sort, archived,
+      emptyText: 'No tasks yet.',
       onActivate: activateListingRow,
       onSortChange: async next => { sort = next; localStorage.setItem(TASK_LISTING_SORT_KEY, next); return rebuild(); },
       onArchivedToggle: async next => { archived = next; return rebuild(); },
@@ -8097,9 +8174,11 @@ type TaskLocation = {
     const rebuild = () => buildWorkingSections(sort);
     activeListingRebuild = rebuild;
     const sections = await rebuild();
-    if (!sections.some(s => s.rows.length)) { toast('No working tasks found'); return false; }
+    // An empty Working list still opens: its "New" button is the quickest way
+    // to create a file directly under tasks/working.
     return workingListing.open({
       title: 'Working Tasks', sections, sort,
+      emptyText: 'No working tasks yet.',
       onActivate: activateListingRow,
       onSortChange: async next => { sort = next; localStorage.setItem(WORKING_LISTING_SORT_KEY, next); return rebuild(); },
       onRowAction: listingRowAction(rebuild),
@@ -8120,6 +8199,7 @@ type TaskLocation = {
     const sections = await rebuild();
     return notesListing.open({
       title: `Notes · ${heading}`, sections, sort, archived,
+      emptyText: 'No notes in this folder yet.',
       onActivate: activateListingRow,
       onSortChange: async next => { sort = next; localStorage.setItem(NOTES_LISTING_SORT_KEY, next); return rebuild(); },
       onArchivedToggle: async next => { archived = next; return rebuild(); },

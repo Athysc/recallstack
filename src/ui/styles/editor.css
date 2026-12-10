@@ -30,6 +30,18 @@
     scrollbar-width: thin;
   }
   .tab-strip.hidden { display: none; }
+  /* Always-visible strip: hold a tab's height even when empty so the layout
+     doesn't jump as the first tab opens or the last one closes. */
+  .tab-strip { min-height: 32px; }
+  .tab-strip-empty {
+    align-self: center;
+    padding: 0 6px;
+    color: var(--overlay0);
+    font-size: 11.5px;
+    font-style: italic;
+    user-select: none;
+    white-space: nowrap;
+  }
 
   .tab-strip-item {
     display: flex;

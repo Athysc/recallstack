@@ -504,6 +504,7 @@ import { readDocumentListingPreference } from "../app/preferences";
     },
     externalStat(path) { return invoke('external_fs_stat', { path }); },
     externalReadText(path) { return invoke('external_fs_read_text', { path }); },
+    externalReveal(path) { return invoke('external_reveal', { path }); },
     externalRead(path) { return invoke('external_fs_read', { path }); },
     externalWriteText(path, text) { return invoke('external_fs_write_text', { path, text }); },
     // Outputs folder: a native "choose any folder" dialog (same dialog plugin

@@ -585,6 +585,20 @@ pub fn external_fs_read_text(path: String) -> Result<String, String> {
     })
 }
 
+// Opens the OS file manager (Windows Explorer, Finder, the Linux desktop's
+// file manager via FileManager1) on the folder holding an Outputs or
+// external/temporary file, with the file selected where the platform supports
+// it. Same trust boundary as external_fs_read_text — an absolute path to an
+// existing regular file, no symlinks — and it only shows the file, never
+// reads or changes it. Workspace notes go through workspace::reveal_path.
+#[tauri::command(async)]
+pub fn external_reveal(path: String) -> Result<(), String> {
+    logged("external_reveal", || {
+        let candidate = validate_external_file(&path)?;
+        tauri_plugin_opener::reveal_item_in_dir(candidate).map_err(|e| e.to_string())
+    })
+}
+
 // Binary counterpart to external_fs_read_text — used for external assets
 // (e.g. an image dropped into the editor from outside the workspace via the
 // Tauri webview's onDragDropEvent, which hands the frontend real absolute

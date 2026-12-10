@@ -1,0 +1,274 @@
+# RecallStack v3: UI re-architecture plan
+
+Branch: `version3` (from `master` at `f9d8b63`).
+Design reference: `mockup/` (open `mockup/index.html`; see `mockup/README.md`).
+
+This document is the source of truth for resuming the work. **Update the status
+table and the "Resume notes" section at the end of every phase.**
+
+---
+
+## 1. Goals
+
+1. Ship the mockup's layout and style in the real desktop app: sidebar
+   navigation, pinned documents, folder/task/output pages, task board, unified
+   Ctrl+K palette, document header with Read/Edit/Split, an inspector, a status bar.
+2. Keep every existing capability: workspaces, Extra Data Folder, `sys`
+   workspace, tasks/working/journal, Outputs, external (temporary) files, assets,
+   archive, move/copy/convert, search, backlinks, calendar, themes (built-in +
+   external JSON), drafts, the watcher, backups/safety tools, presentation.
+3. Make it faster and smaller while we're at it. Every phase removes the code
+   and CSS it replaces, and nothing new may regress the size budgets.
+4. One codebase for Windows and Linux (see §3).
+
+Non-goals: changing the on-disk file model (Markdown + task filename metadata +
+status suffix tags + `tasks/working/` + `dailylogs/YYYY/MM/`), the Rust
+filesystem/index commands (except where noted), or adding a browser target.
+
+## 2. Decisions
+
+| Topic | Decision |
+|---|---|
+| Codebase | **One** Tauri codebase. The UI and Rust backend are already cross-platform; OS differences stay in Rust `cfg` branches (clipboard, reveal, paths) and in `packaging/`. Two copies would double the work for no gain. |
+| Approach | **Rebuild the UI, reuse the plumbing.** Services (`src/services/*`), the editor (`markdown-editor.ts`, CodeMirror lazy chunks), the preview pipeline, search/index, the watcher, themes and task metadata stay. Shell, navigation, listings, document chrome and styles are rebuilt. |
+| Monolith | `src/app/recallstack-runtime.ts` (~10k lines) shrinks phase by phase: each rebuilt area moves into `src/features/<area>/` or `src/ui/` modules with unit tests. The runtime keeps cross-feature coordination only. |
+| Themes | New CSS reads the **existing theme variables** (`--base`, `--mantle`, `--crust`, `--surface0..2`, `--overlay0..1`, `--subtext0..1`, `--text`, `--mauve`, `--blue`, …) through a semantic layer (`--bg`, `--bg-sunk`, `--line`, `--text-2`, `--accent`, …). Built-in and external theme JSON keep working unchanged. |
+| "Pinned" naming | **Sidebar "Pinned"** = documents pinned permanently (persisted, cross-workspace). The pin button in a document header toggles it. **Tabs** keep today's preview/kept behaviour (Ctrl+click or double-click keeps a tab open); in the UI they're called "kept" tabs to avoid the clash. |
+| Task board columns | Map to the existing model: **Backlog** (`- (Backlog)`), **To do** (no tag, not completed), **Working** (`tasks/working/`), **Waiting** (`- (Waiting)`), **QA** (`- (In QA Review)`), **Deployment** (`- (Marked for Deployment)`), **Deployed** (`- (Deployed YYYY-MM-DD)`), **Completed** (completed date set). Dragging a card reuses `updateTaskStatus()` / `toggleWorkingTaskFromList()` so renames stay identical. Blocked/On hold stay priorities (card styling + filter). |
+| Shortcuts | Keep the current keymap (`src/features/commands/keymap.ts`) and add: Ctrl+\\ sidebar, Alt+I inspector, Alt+S split, Ctrl+. focus. |
+| Verification | Every phase: `npm run test:frontend`, `npx tsc --noEmit`, `npm run build`, `npm run test:performance-build`; `cargo test --locked` when Rust changes; a headless visual smoke via the UI harness (§4). Commit only when green. |
+
+## 3. Windows and Linux
+
+- Same frontend bundle on both. Platform-only code paths already exist and stay
+  isolated: Rust clipboard (wl-clipboard/xclip vs arboard), `reveal_item_in_dir`
+  (FileManager1/portal vs Explorer), path separators handled in
+  `desktop-bridge.ts` and the Rust commands.
+- Builds: Linux via `npm run build:linux` / `package:linux:tar` /
+  `package:linux:appimage` / Arch `PKGBUILD`; Windows via
+  `build:windows:portable` + `package:windows:portable`, produced by
+  `.github/workflows/release-artifacts.yml` (no Windows toolchain on this Linux box).
+- UI work must not assume a platform: no hover-only affordances without a
+  keyboard path, and native-feel text sizes on WebView2 and WebKitGTK alike.
+
+## 4. Tooling added for this rewrite
+
+**UI harness** (`scripts/ui-harness/`, dev-only, never bundled): runs the built
+`dist/` in headless Chromium (playwright-core + system Chromium) with a fake
+`window.__TAURI_INTERNALS__` that serves `tests/e2e/fixtures/workspace` from
+memory. It lets each phase capture screenshots and click through the real UI
+without a display or the Tauri binary. Usage: `node scripts/ui-harness/run.mjs`
+(writes `.visual-output/harness/*.png`). Optional; it is skipped if Chromium
+isn't installed.
+
+Native E2E (`npm run test:frontend:e2e`) still needs a display (`xvfb-run` on
+Linux: `sudo pacman -S xorg-server-xvfb`) and is updated in Phase 11. CI runs it.
+
+## 5. Phases
+
+Each phase lists **scope**, **files**, and **done when**. Commit message format:
+`v3 phase N: <summary>`.
+
+### Phase 0: Branch, baseline, plan
+- Create `version3`; commit the pending fixes (tab-close robustness, empty
+  listings stay open, reveal-in-file-manager button) and the `mockup/` folder
+  (with the Pinned section).
+- Add this plan.
+- **Done when:** tests/build/budget green; committed.
+
+### Phase 1: Design foundation and UI harness
+- `src/ui/styles/v3/tokens.css`: semantic tokens derived from theme variables;
+  density and editor-size variables; radius, shadow, motion.
+- `src/ui/styles/v3/primitives.css`: `.btn`, `.icon-btn`, `.seg`, `.chip`,
+  `.menu`/popover, `.dialog`, `.toast`, `kbd`, empty state, rows/cards.
+- `src/ui/icons.ts`: one icon registry (path strings) + `icon(name)`. Replaces
+  inline SVG strings as areas are rebuilt (smaller HTML/JS).
+- `src/ui/components/menu.ts`: popover menu (positioning, keyboard nav,
+  outside-click/Esc close) with tests for the positioning maths.
+- UI harness (`scripts/ui-harness/`).
+- **Done when:** primitives are available, the harness screenshots the current
+  app, and tests pass. No user-visible change yet.
+
+### Phase 2: App shell and sidebar
+- `index.html`: replace `#app-header` (app bar + `#nav-row-1/2` +
+  workspace chips) with a grid: `#sidebar` | `main` (`#tab-strip`, `#page`
+  holding the existing views, `#statusbar`) | `#inspector` (empty until Phase 7).
+- `src/features/shell/sidebar.ts`: workspace switcher dropdown (Data
+  workspaces, Extra Data Folder, `sys`, plus "Open another workspace…" /
+  "Refresh"), search trigger (opens the palette), New button, primary nav
+  (Today, Tasks, Working, Calendar, Outputs, with counts), footer (Settings,
+  theme, shortcuts, collapse). Ctrl+\\ toggles collapse (persisted); rail mode
+  below 760px.
+- `src/features/navigation/folder-tree.ts`: lazy folder tree that replaces nav
+  rows 1/2 and their combo/button modes. Expanding loads children with `listDirs`;
+  expansion state persists per workspace; counts come from the note catalog;
+  hover "+" creates a note there; context actions rename/new subfolder (reusing
+  the existing modals); the archive toggle moves to the folder page.
+- Remove the nav-mode preferences/UI (`nav1-mode`/`nav2-mode`, row-mode toggle
+  buttons) and the obsolete header buttons (their actions move to the sidebar,
+  the ⋯ menu or the palette).
+- `src/features/shell/statusbar.ts`: workspace, save state, mode, Ln/Col,
+  words, palette hint. Absorbs `#dep-status-bar` (library status moves to the
+  Settings "About" pane).
+- **Done when:** every navigation previously reachable from the header and
+  nav rows is reachable from the sidebar; the harness shows the new shell; the
+  legacy header/nav CSS is deleted.
+
+### Phase 3: Pinned documents and Recent
+- `src/features/pins/pins.ts`: model `{ workspace | null, path, kind }`
+  persisted under `recallstack-pinned-docs` (global tasks/journals have
+  `workspace: null`); add/remove/reorder; remap on rename/move (hook into
+  `remapTabPaths` callers and file-move/rename paths); prune entries whose
+  file is gone (on click, offer removal).
+- Sidebar "Pinned" section above Folders: other-workspace entries show a
+  workspace dot and switch workspace on open; drag to reorder; × to unpin.
+- Pin toggles: document header pin button, folder/task row action, palette
+  command ("Pin to sidebar").
+- "Recent" section (last 5 opened in this workspace, excluding pinned).
+- **Done when:** pins survive restart, workspace switch, rename and move;
+  tests cover the model.
+
+### Phase 4: Folder pages
+- Replace the file-card grid in `#file-list-view` and the Notes listing modal
+  (Ctrl+L) with a folder page: breadcrumbs, title, counts, subfolder chips,
+  filter, sort (modified/A–Z), Archived toggle, list/cards toggle, recursive
+  listing (existing behaviour), empty state with "New note in …".
+- Rows: click = preview tab, Ctrl+click/double-click = kept tab; row actions
+  pin-to-sidebar / archive|restore.
+- Ctrl+L focuses the page filter. Remove `listing-modal.ts` usage for notes
+  (kept for Tasks until Phase 5, then deleted).
+- **Done when:** folder browsing has parity with today (incl. Extra Data and
+  `sys` workspaces, non-Markdown extensions setting); old grid CSS removed.
+
+### Phase 5: Tasks board, task list, Working
+- `src/features/tasks/board.ts`: columns per §2, cards (title, due/overdue,
+  priority bar, Blocked/On hold badge), HTML5 drag-and-drop → status change via
+  the existing rename functions; per-column "+".
+- List view grouped by status, with row actions (→ Working / ← To do,
+  Archive). Filters: All / High priority / Due this week; text filter;
+  Archived toggle.
+- Working page: list of `tasks/working/` with an empty state and "New working
+  task" (keeps the earlier fix's intent).
+- Replace Task/Working listing modals (Ctrl+T / Ctrl+W open the pages) and
+  the in-folder task grid + task count bar. Delete `listing-modal.ts` if unused.
+- **Done when:** every status transition possible today is possible on the
+  board/list, and files are renamed exactly as before (unit-tested).
+
+### Phase 6: Document view
+- Page header: breadcrumbs (workspace › folders, Tasks › Working, Journal ›
+  year › month, Outputs › folder, External), Read/Edit/Split segmented control
+  (maps onto the existing reading-view/split layout), pin-to-sidebar, focus
+  mode, inspector toggle, ⋯ menu.
+- ⋯ menu absorbs the editor toolbar: copy Markdown/HTML/path/internal link, open
+  containing folder, present, stamp date, move, make a copy, convert to
+  task/note, archive/restore, delete, orphan assets. Contextual availability
+  rules stay identical (external/outputs/journal restrictions).
+- Large title field (rename on Enter/Save, as today); property chips: task
+  status (menu), priority (menu), start/due/completed (date popover), tags; journal
+  prev/next day + "Today". Replaces `#task-date-bar`.
+- Hide the leading `# Title` heading in the preview when it repeats the title.
+- **Done when:** every toolbar action is reachable; the old toolbar markup and
+  CSS are removed; presentation mode still works.
+
+### Phase 7: Inspector
+- `src/features/inspector/`: Outline (headings → scroll/flash), Links
+  (backlinks from the native index + outgoing `[[links]]`, missing links offer
+  create), Info (path, type, workspace, modified, words/chars/reading time,
+  quick actions). Alt+I toggles (persisted); auto-hidden below 1100px.
+- Removes the backlinks block appended under the preview.
+- **Done when:** parity with current backlinks; outline updates while editing
+  (debounced, no full re-render).
+
+### Phase 8: Command palette and search
+- One palette (Ctrl+K / Ctrl+P): recent docs, fuzzy titles, full-text via the
+  native FTS (`search_notes`), commands (registry), tags; scopes `>` `@` `#`;
+  Enter opens preview, Ctrl+Enter keeps the tab; "Search all results" opens the
+  results page (the existing search view, restyled).
+- Fold the quick tab switcher (Ctrl+Space) into a palette scope ("Open tabs").
+- Tag page (`#tag` → list of documents).
+- **Done when:** sidebar search, palette and old search box behaviours are
+  covered; old search-box markup removed.
+
+### Phase 9: Calendar, Outputs, dialogs, settings
+- Calendar restyle (month grid, journal dots, due/completed chips, click day →
+  journal), keep the task panel.
+- Outputs page (folders + files, "Open in file manager", non-Markdown files
+  open in the default app as today).
+- All modals adopt the dialog primitive (new file kind picker, new folder,
+  rename, move, delete confirm, open/import, outputs-saved, safety tools,
+  Markdown reference, README/changelog, keyboard sheet).
+- Settings reorganised into panes (Appearance: theme swatches + external
+  theme, density, editor size; Editor: wrap, cursor position, collapse
+  defaults, remote media; Files: non-Markdown extensions, Extra Data, System,
+  Outputs folders; About: library status, versions).
+- **Done when:** no legacy modal CSS remains.
+
+### Phase 10: Performance and size
+- Lazy-load rarely used features with dynamic `import()`: settings, Markdown
+  reference, README/changelog, safety tools, open/import, calendar, theme
+  switcher, orphan assets, board drag-and-drop helpers. Target: initial JS
+  **≤ 330 KB** (from ~385 KB) and lower the budget in
+  `scripts/verify-performance-build.mjs` to the measured value + 4 KB.
+- Add a CSS budget (target ≤ 60 KB from 87 KB) to the same script.
+- `public/lib`: stop shipping the duplicate `highlight.full.min.js` copy and
+  `marked.min.js` if unused at runtime (marked is bundled).
+- Rust `[profile.release]`: `lto = true`, `codegen-units = 1`,
+  `strip = true`, `opt-level = 3`, `panic = "abort"` only if no code relies on
+  unwinding (check `catch_unwind`). Measure the binary size before and after.
+- Rendering: event delegation for lists/board/tree (no per-row listeners),
+  keyed incremental updates for the tab strip and tree, virtualised long lists
+  (>300 rows), no layout thrash in the status bar (rAF-batched).
+- **Done when:** budgets lowered and enforced; measurements recorded below.
+
+### Phase 11: Tests, docs, release
+- Update `tests/e2e/specs/*.e2e.mjs` selectors and flows for the new shell;
+  refresh diagnostics. Run on CI (or locally with Xvfb).
+- Docs: `HowToUse.md`, `README.md`, `portable/readme.md` (+ `public/` copies via
+  sync), `CHANGELOG.md`, `portable/changes.md`, `docs/frontend-architecture.md`.
+- Version 3.0.0 across `package.json`, `src-tauri/Cargo.toml`,
+  `tauri.conf.json` (`npm run check:versions`).
+- Build Linux artifacts locally; Windows via the release workflow.
+- **Done when:** `npm run release:verify` passes on CI; branch ready to merge.
+
+## 6. Risks and mitigations
+
+| Risk | Mitigation |
+|---|---|
+| Hidden coupling in the 10k-line runtime (DOM ids used far from their markup) | Before deleting markup, grep for every id/class it uses; keep ids that tests or other features need until their phase. |
+| E2E can't run locally | UI harness per phase; E2E updated in Phase 11 and run in CI. |
+| Task renames are data-affecting | Board/list call the same rename helpers; add unit tests around the status→filename mapping before rewiring. |
+| Theme regressions | Semantic tokens only reference existing theme variables; the harness screenshots every built-in theme in Phase 9. |
+| Size budget during transition | Each phase deletes what it replaces in the same commit; budget checked every phase. |
+
+## 7. Status
+
+| Phase | Status | Commit | Notes |
+|---|---|---|---|
+| 0 Branch, baseline, plan | done | (see git log) | Pending fixes + mockup + plan committed |
+| 1 Design foundation + harness | pending | | |
+| 2 App shell + sidebar | pending | | |
+| 3 Pinned + Recent | pending | | |
+| 4 Folder pages | pending | | |
+| 5 Tasks board / Working | pending | | |
+| 6 Document view | pending | | |
+| 7 Inspector | pending | | |
+| 8 Palette + search | pending | | |
+| 9 Calendar / Outputs / dialogs / settings | pending | | |
+| 10 Performance + size | pending | | |
+| 11 Tests, docs, release | pending | | |
+
+## 8. Baseline measurements (Phase 0)
+
+- Initial JS graph: 385,916 bytes (budget 390,000).
+- CSS: `main-*.css` 87.07 KB (14.67 KB gzip).
+- `recallstack-runtime` chunk: 296.36 KB; `main` chunk: 69.76 KB.
+- `public/lib`: highlight.min.js 127 KB ×2 (duplicate copy), marked.min.js 73 KB,
+  mermaid.min.js 3.5 MB (lazy).
+- Frontend unit tests: 129 passing.
+
+## 9. Resume notes
+
+_Update at the end of each phase: what's done, what's half-done, gotchas._
+
+- Phase 0 complete. Next: Phase 1. Start by reading §5 Phase 1 and
+  `mockup/styles.css` (token names and component styles to port).

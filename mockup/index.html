@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RecallStack — UI re-imagining (mockup)</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body data-theme="mocha" data-density="comfortable">
+  <div class="app" id="app">
+    <aside class="sidebar" id="sidebar" aria-label="Navigation"></aside>
+    <main class="main">
+      <div class="tabbar" id="tabbar" role="tablist" aria-label="Open files"></div>
+      <section class="page" id="page"></section>
+      <footer class="statusbar" id="statusbar"></footer>
+    </main>
+    <aside class="inspector" id="inspector" aria-label="Inspector"></aside>
+  </div>
+
+  <div class="overlay hidden" id="overlay"></div>
+  <div class="popover hidden" id="popover" role="menu"></div>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

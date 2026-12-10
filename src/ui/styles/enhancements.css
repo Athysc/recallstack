@@ -403,6 +403,7 @@ html.app-booting body { visibility: hidden; }
 }
 .listing-search-clear:hover { background: var(--surface1); color: var(--text); }
 .listing-empty { margin: 16px 8px; color: var(--subtext0); font-size: 12px; text-align: center; }
+.listing-empty-hint { margin-top: 6px; color: var(--overlay0); font-size: 11px; }
 .listing-sort-btn,
 .listing-archived-btn,
 .listing-new-btn {
@@ -635,6 +636,39 @@ html.app-booting body { visibility: hidden; }
   border-color: color-mix(in srgb, var(--mauve) 34%, transparent);
 }
 .app-bar #btn-working-tasks:hover { background: color-mix(in srgb, var(--green) 22%, transparent); }
+
+/* Labeled app-bar shortcuts (Outputs, Journal, Tasks, Working): a tight
+   icon + short-label chip instead of a roomy square. Padding hugs the icon,
+   and the icon box (18px) and label line-height (18px) match so both sit on
+   the same vertical centre line in every button. */
+.app-bar .appbar-labeled-btn {
+  width: auto;
+  height: 28px;
+  gap: 5px;
+  padding: 0 8px 0 5px;
+  line-height: 1;
+}
+.app-bar .appbar-labeled-btn svg { width: 18px; height: 18px; flex: 0 0 18px; }
+.app-bar .appbar-labeled-btn .appbar-btn-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* Outputs had no active state of its own; match the Journal chip's. */
+.app-bar #btn-outputs-top.active {
+  color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 16%, transparent);
+  border-color: color-mix(in srgb, var(--blue) 34%, transparent);
+}
+/* Narrow windows: drop the labels and fall back to compact icon squares. */
+@media (max-width: 960px) {
+  .app-bar .appbar-labeled-btn { width: 30px; padding: 0; gap: 0; }
+  .app-bar .appbar-labeled-btn .appbar-btn-label { display: none; }
+}
 
 /* ── In-document find (Ctrl+Shift+F) ──────────────────────────────────────── */
 #modal-find {

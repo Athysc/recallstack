@@ -56,6 +56,9 @@ export interface ListingModalOptions {
   /** Provide to show the "New" button (and enable Ctrl+N) in the header. The
    *  modal closes before this runs, so it owns whatever workflow follows. */
   onCreate?(): void | Promise<void>;
+  /** Shown in place of rows when the listing has nothing in it. The modal
+   *  stays open (rather than closing or never opening) so "New" is reachable. */
+  emptyText?: string;
 }
 
 interface FlatRow extends ListingRow {
@@ -125,7 +128,6 @@ export class ListingModalController {
   refresh(sections: ListingSection[]): void {
     if (!this.isOpen() || !this.options || this.busy) return;
     this.sections = sections;
-    if (!sections.some(section => section.rows.length)) { this.close(); return; }
     this.render();
   }
 
@@ -209,10 +211,20 @@ export class ListingModalController {
         this.els.results.appendChild(el);
       }
     }
-    if (!this.flat.length && this.activeQuery()) {
+    if (!this.flat.length) {
       const empty = document.createElement("div");
       empty.className = "listing-empty";
-      empty.textContent = `No matches for “${this.activeQuery()}”`;
+      if (this.activeQuery()) {
+        empty.textContent = `No matches for “${this.activeQuery()}”`;
+      } else {
+        empty.textContent = this.archived ? "Nothing archived." : (this.options?.emptyText || "Nothing here yet.");
+        if (this.options?.onCreate && !this.archived) {
+          const hint = document.createElement("div");
+          hint.className = "listing-empty-hint";
+          hint.textContent = "Press Ctrl+N or use + New to create one.";
+          empty.appendChild(hint);
+        }
+      }
       this.els.results.appendChild(empty);
     }
     this.renderSelection();
@@ -418,17 +430,16 @@ export class ListingModalController {
     if (!this.options?.onRowAction || this.busy) return;
     this.busy = true;
     const options = this.options;
-    let emptied = false;
     try {
       const sections = await options.onRowAction!(id);
       if (!sections || !this.isOpen() || this.options !== options) return;
+      // Moving the last row out leaves an empty listing open (with its
+      // empty-state + New prompt) instead of closing it out from under the user.
       this.sections = sections;
-      if (!sections.some(section => section.rows.length)) { emptied = true; return; }
       this.render();
       this.els.results.focus();
     } finally {
       this.busy = false;
-      if (emptied) this.close();
     }
   }
 }
