@@ -247,7 +247,7 @@ Each phase lists **scope**, **files**, and **done when**. Commit message format:
 | 0 Branch, baseline, plan | done | (see git log) | Pending fixes + mockup + plan committed |
 | 1 Design foundation + harness | done | (see git log) | v3 tokens/primitives (`ui-` prefix), icon registry, menu component, UI harness |
 | 2 App shell + sidebar | done | (see git log) | Sidebar (workspace menu, search, nav, folder tree, footer), status bar, Ctrl+\\ rail; nav rows removed |
-| 3 Pinned + Recent | pending | | |
+| 3 Pinned + Recent | done | (see git log) | Sidebar Pinned (cross-workspace, drag reorder, ⋯ menu) + per-workspace Recent; toolbar pin; Outputs folders nest under the Outputs item; migration + orphan view lazy-loaded |
 | 4 Folder pages | pending | | |
 | 5 Tasks board / Working | pending | | |
 | 6 Document view | pending | | |
@@ -312,6 +312,33 @@ _Update at the end of each phase: what's done, what's half-done, gotchas._
   - **E2E specs are stale** (they were already stale on master: they expect inline `#file-grid`
     cards for regular folders and Outputs in nav row 1). They now also reference `#nav-row-1/2`.
     Rewrite in Phase 11 against the sidebar: `#sb-tree .tree-row[data-key="project/notes"]`,
-    `#btn-outputs-top`, `#sb-tree .tree-row[data-key="reports"]`.
-- Next: Phase 3 (Pinned + Recent). The sidebar already has an empty, hidden `#sb-pinned`
-  section with `#sb-pinned-list` above Folders.
+    `#btn-outputs-top`, `#sb-outputs-tree .tree-row[data-key="reports"]` (Outputs folders now
+    render in `#sb-outputs-tree` under the Outputs item, not in `#sb-tree`).
+- Phase 3 (done):
+  - Model: `src/features/pins/pins.ts` (pure, tested in `tests/frontend/pins.test.ts`).
+    `DocRef { kind: note|outputs|external, workspace|null, path }`. Pins are global under
+    `recallstack-pinned-docs` (max 50); Recent is per workspace under
+    `recallstack-recent-docs:<ws>` (max 12 stored, 5 shown, pinned + active excluded).
+  - Runtime glue sits after `sbNewFolder` in the v3 sidebar block: `currentDocRef()`,
+    `updateDocRefs(change)`, `notePathMoved(from, to)`, `togglePinCurrent()`, `renderDocLists()`
+    (called from `renderSidebar`, which also records Recent), `openDocRef()`.
+    `openWorkspaceDocument(ws|null, relPath, keep)` was extracted from `openRecallStackPath` and is
+    the shared "open a note anywhere" entry point.
+  - Rename/move/archive/restore/convert/working-toggle/listing-archive sites call `notePathMoved`;
+    delete calls `removeRef`; folder renames remap by prefix inside `remapTabPaths`.
+  - UI: `#btn-pin-doc` in the editor toolbar (`.on` when pinned), palette `doc.pin`; rows are
+    `.sb-doc` (click = preview tab, Ctrl+click/double-click = keep tab, right-click menu, × unpins,
+    drag reorders). Missing files: Recent entries drop silently, Pinned asks before removing.
+  - Naming clash to resolve in Phase 6: the tab "keep open" pin (preview bar "Pinned/Not Pinned")
+    uses the same pin icon and word as the sidebar Pinned list. Rename the tab concept to
+    "Keep open" with a different icon when the document header is rebuilt.
+  - Budget work: `migrateGlobalTasksOnce` → lazy `features/tasks/migrate-global.ts`; orphan assets
+    → lazy `features/assets/orphans-view.ts`; duplicate inline SVGs → registry (`copy`, `move`
+    added); dead code removed (`npx tsc --noEmit --noUnusedLocals` is a quick way to find more).
+    **Initial JS is 389,999 bytes, 1 byte under budget: Phase 4 must free headroom before adding
+    code** (candidates: `performOpenImportAction`, `openExternalLink`, `postProcessPreview`,
+    `revealCurrentFileInFileManager`, calendar view → lazy modules).
+  - Harness: `Emulation.setFocusEmulationEnabled` is on (without it, focus was lost after the
+    resize step and keyboard steps silently did nothing). Smoke steps 12–13 cover pinning and
+    opening a pin from another view.
+- Next: Phase 4 (folder pages).

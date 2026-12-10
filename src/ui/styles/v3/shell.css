@@ -126,3 +126,23 @@
   height: 18px; padding: 0 2px; border: 0; border-radius: 4px; background: transparent; color: var(--text-3); font: inherit; cursor: pointer;
 }
 .content-zoom-control select:hover { color: var(--text); background: var(--surface); }
+
+/* ── Pinned + Recent documents ───────────────────────────────────────────── */
+.sb-list { display: flex; flex-direction: column; gap: 1px; }
+.sb-doc { position: relative; display: flex; align-items: center; gap: 9px; height: var(--row-h); padding: 0 8px; border-radius: var(--radius-sm); color: var(--text-2); white-space: nowrap; cursor: pointer; user-select: none; }
+.sb-doc:hover { background: color-mix(in srgb, var(--surface) 70%, transparent); color: var(--text); }
+.sb-doc.active { background: var(--surface); color: var(--text); font-weight: 600; }
+.sb-doc.active::before { content: ""; position: absolute; left: -4px; top: 7px; bottom: 7px; width: 3px; border-radius: 3px; background: var(--accent); }
+.sb-doc > svg { width: 15px; height: 15px; color: var(--text-3); }
+.sb-doc.active > svg { color: var(--accent); }
+.sb-doc-ws { font-size: 10.5px; color: var(--text-3); max-width: 72px; overflow: hidden; text-overflow: ellipsis; padding: 0 6px; border-radius: 9px; background: var(--bg); }
+.sb-doc .tree-act { display: none; margin-right: -4px; }
+.sb-doc:hover .tree-act { display: grid; }
+.sb-doc.dragging { opacity: .45; }
+.sb-doc.drop-before { box-shadow: inset 0 2px 0 var(--accent); }
+.sb-empty svg.inline { display: inline; width: 12px; height: 12px; vertical-align: -2px; }
+#btn-pin-doc.on { color: var(--accent); }
+#btn-pin-doc.on svg { fill: color-mix(in srgb, var(--accent) 35%, transparent); }
+.sb-subtree { display: flex; flex-direction: column; gap: 1px; padding-left: 14px; }
+.sb-subtree .tree-row { height: calc(var(--row-h) - 2px); }
+#app.sb-collapsed .sb-subtree { display: none; }

@@ -48,11 +48,12 @@
       <button class="sb-item" id="btn-working-tasks" type="button" title="Working Task listing" aria-label="Working Task listing"><i data-icon="working"></i><span class="sb-label">Working</span><kbd class="sb-kbd">Ctrl W</kbd></button>
       <button class="sb-item" id="btn-calendar" type="button" title="Calendar" aria-label="Calendar"><i data-icon="calendar"></i><span class="sb-label">Calendar</span></button>
       <button class="sb-item hidden" id="btn-outputs-top" type="button" title="Outputs" aria-label="Outputs"><i data-icon="outputs"></i><span class="sb-label">Outputs</span></button>
+      <div class="sb-subtree hidden" id="sb-outputs-tree" role="tree" aria-label="Outputs folders"></div>
     </nav>
     <div class="sb-scroll">
-      <section class="sb-section hidden" id="sb-pinned" aria-label="Pinned documents">
-        <div class="sb-section-head"><span class="ui-section-label">Pinned</span></div>
-        <div class="sb-list" id="sb-pinned-list"></div>
+      <section class="sb-section" id="sb-pinned" aria-label="Pinned documents">
+        <div class="sb-section-head"><span class="ui-section-label" id="sb-pinned-label">Pinned</span></div>
+        <div class="sb-list" id="sb-pinned-list" role="list" aria-labelledby="sb-pinned-label"></div>
       </section>
       <section class="sb-section" id="sb-folders" aria-label="Folders">
         <div class="sb-section-head">
@@ -60,6 +61,10 @@
           <button class="ui-icon-btn sm" id="sb-new-folder" title="New top-level folder" aria-label="New top-level folder"><i data-icon="folderPlus"></i></button>
         </div>
         <div class="sb-tree" id="sb-tree" role="tree" aria-labelledby="sb-folders-label"></div>
+      </section>
+      <section class="sb-section hidden" id="sb-recent" aria-label="Recent documents">
+        <div class="sb-section-head"><span class="ui-section-label" id="sb-recent-label">Recent</span></div>
+        <div class="sb-list" id="sb-recent-list" role="list" aria-labelledby="sb-recent-label"></div>
       </section>
     </div>
     <div class="sb-foot">
@@ -106,6 +111,7 @@
     <!-- Editor -->
     <div id="editor-view" class="hidden">
       <div class="editor-toolbar" id="editor-toolbar">
+        <button class="btn-icon toolbar-pin hidden" id="btn-pin-doc" title="Pin to sidebar" aria-label="Pin to sidebar" aria-pressed="false"><i data-icon="pin"></i></button>
         <button class="btn-icon toolbar-accent-reveal hidden" id="btn-reveal-file" title="Open containing folder in file manager" aria-label="Open the folder of this file in the file manager">
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1"/>

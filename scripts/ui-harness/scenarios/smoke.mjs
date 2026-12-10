@@ -16,6 +16,20 @@ export default async function smoke(page) {
       await page.eval(() => { const select = document.getElementById("theme-select"); select.value = "catppuccin-latte"; select.dispatchEvent(new Event("change", { bubbles: true })); });
       await page.click("#btn-return-to-tab", { wait: 500 });
     }],
+    ["12-pin-doc", async () => {
+      await page.click('#sb-tree .tree-row[data-key="Projects/RecallStack"]', { wait: 700 });
+      await page.key("Enter", { wait: 800 });
+      await page.click("#btn-pin-doc", { wait: 400 });
+      await page.waitFor("#sb-pinned-list .sb-doc");
+      const pinned = await page.eval(() => document.querySelectorAll("#sb-pinned-list .sb-doc").length);
+      if (pinned !== 1) throw new Error(`expected 1 pinned doc, got ${pinned}`);
+    }],
+    ["13-pinned-from-other-view", async () => {
+      await page.click("#btn-return-to-tab", { wait: 500 });
+      await page.click("#sb-pinned-list .sb-doc", { wait: 700 });
+      const title = await page.eval(() => document.getElementById("title-input").value);
+      if (!/brief/i.test(title)) throw new Error(`pinned doc did not open (title: ${title})`);
+    }],
     ["11-catppuccin", async () => {
       await page.eval(() => { const select = document.getElementById("theme-select"); select.value = "catppuccin"; select.dispatchEvent(new Event("change", { bubbles: true })); });
     }],

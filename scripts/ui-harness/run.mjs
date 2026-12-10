@@ -84,6 +84,7 @@ const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: t
 const s = (m, p) => send(m, p, sessionId);
 await s("Page.enable"); await s("Runtime.enable");
 await s("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+await s("Emulation.setFocusEmulationEnabled", { enabled: true });
 const errors = [];
 listeners.push(msg => {
   if (msg.sessionId !== sessionId) return;
