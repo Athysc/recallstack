@@ -13,11 +13,12 @@ External theme file → Use theme pack**, or copy the file to `theme.json` besid
 the executable. A saved theme that is no longer available falls back to Mocha
 Light or Mocha Dark, matching its mode.
 
-### Pinned documents and Recent
+### Starred documents and Recent
 
-The sidebar has a **Pinned** section above Folders for documents you use all the
-time (pin with the toolbar pin button or the command palette), and a **Recent**
-section with the last five documents opened in the workspace.
+The sidebar has a **Starred** section above Folders for documents you use all the
+time (star them with the toolbar ★ button, a folder row's star or the command
+palette); it is separate from pinning a tab open. A **Recent**
+section lists the last five documents opened in the workspace.
 
 ## 2026-12-04
 

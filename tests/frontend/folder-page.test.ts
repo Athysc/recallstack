@@ -60,7 +60,7 @@ test("renderFolderPage escapes names and reflects state", () => {
   assert.ok(html.includes("Recall&#60;Stack&#62;"));
   assert.ok(!html.includes("Recall<Stack>"));
   assert.equal((html.match(/class="fp-row"/g) || []).length, 5);
-  assert.ok(html.includes('title="Unpin from sidebar"'), "pinned note shows unpin");
+  assert.ok(html.includes('title="Unstar"'), "starred note shows unstar");
   assert.ok(html.includes('data-act="new"'));
   assert.ok(html.includes("drafts / old"), "nested path chip");
   const archived = renderFolderPage(model({ archived: true }), [], icon);

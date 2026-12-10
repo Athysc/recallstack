@@ -2127,7 +2127,7 @@ type TaskLocation = {
     if (folder) void selectOutputsFolder(folder).catch(error => toast('Could not open folder: ' + (error?.message || error), 'error'));
   });
 
-  // ── Pinned documents + Recent ───────────────────────────────────────────────
+  // ── Starred documents (internally "pins") + Recent ───────────────────────────────────────────────
   const sbPinnedList = $id<HTMLElement>('sb-pinned-list');
   const sbRecentSection = $id<HTMLElement>('sb-recent');
   const sbRecentList = $id<HTMLElement>('sb-recent-list');
@@ -2176,12 +2176,12 @@ type TaskLocation = {
 
   function togglePinCurrent() {
     const ref = currentDocRef();
-    if (!ref) { toast('Save the document before pinning it', 'error'); return; }
+    if (!ref) { toast('Save the document before starring it', 'error'); return; }
     const wasPinned = isPinned(pinnedDocs, ref);
     pinnedDocs = togglePin(pinnedDocs, ref);
     persistDocRefs();
     scheduleSidebarRender();
-    toast(wasPinned ? 'Removed from Pinned' : 'Pinned to the sidebar');
+    toast(wasPinned ? 'Removed from Starred' : 'Starred');
   }
   btnPinDoc.addEventListener('click', togglePinCurrent);
 
@@ -2206,7 +2206,7 @@ type TaskLocation = {
       return `<div class="sb-doc${isActive ? ' active' : ''}" role="listitem" tabindex="-1" data-list="${list}" data-index="${index}"${list === 'pinned' ? ' draggable="true"' : ''} title="${esc(docRefTitle(ref))} — ${esc(where)}">`
         + `${docRefIcon(ref)}<span class="sb-label">${esc(docRefTitle(ref))}</span>`
         + (other ? `<span class="sb-doc-ws" title="Workspace: ${esc(ref.workspace!)}">${esc(ref.workspace!)}</span>` : '')
-        + (list === 'pinned' ? `<span class="tree-act" role="button" tabindex="-1" data-doc-act="unpin" title="Unpin">${icon('x')}</span>` : '')
+        + (list === 'pinned' ? `<span class="tree-act" role="button" tabindex="-1" data-doc-act="unpin" title="Unstar">${icon('x')}</span>` : '')
         + '</div>';
     }).join('');
   }
@@ -2225,10 +2225,10 @@ type TaskLocation = {
     btnPinDoc.classList.toggle('hidden', !ref);
     btnPinDoc.classList.toggle('on', pinnedNow);
     btnPinDoc.setAttribute('aria-pressed', String(pinnedNow));
-    btnPinDoc.title = pinnedNow ? 'Unpin from sidebar' : 'Pin to sidebar';
+    btnPinDoc.title = pinnedNow ? 'Unstar' : 'Star (show in sidebar)';
     sbPinnedList.innerHTML = pinnedDocs.length
       ? renderDocRefRows(pinnedDocs, 'pinned', active)
-      : `<div class="sb-empty">Pin documents you use often with the ${icon('pin', 'inline')} button.</div>`;
+      : `<div class="sb-empty">Star documents you use often with the ${icon('star', 'inline')} button.</div>`;
     const recent = visibleRecent(recentDocs, pinnedDocs, active);
     sbRecentSection.classList.toggle('hidden', !recent.length);
     // Rows index into the visible list, so keep it for click handling.
@@ -2265,7 +2265,7 @@ type TaskLocation = {
     const opened = await openDocRef(ref, keep);
     if (opened || !isMissingFileError(lastDocumentLoadError)) return;
     if (list === 'recent') { updateDocRefs(items => removeRef(items, ref)); return; }
-    if (confirm(`“${docRefTitle(ref)}” no longer exists. Remove it from Pinned?`)) updateDocRefs(items => removeRef(items, ref));
+    if (confirm(`“${docRefTitle(ref)}” no longer exists. Remove it from Starred?`)) updateDocRefs(items => removeRef(items, ref));
   }
 
   function openDocListMenu(list: string, index: number, anchor: Element | { x: number; y: number }) {
@@ -2276,7 +2276,7 @@ type TaskLocation = {
       { label: 'Open', icon: 'file', run: () => void openDocListItem(list, index, false) },
       { label: 'Open and keep tab', icon: 'pin', hint: 'Ctrl+Click', run: () => void openDocListItem(list, index, true) },
       { separator: true },
-      { label: pinned ? 'Unpin' : 'Pin to sidebar', icon: pinned ? 'x' : 'pin', run: () => { pinnedDocs = togglePin(pinnedDocs, ref); persistDocRefs(); scheduleSidebarRender(); } },
+      { label: pinned ? 'Unstar' : 'Star', icon: pinned ? 'x' : 'star', run: () => { pinnedDocs = togglePin(pinnedDocs, ref); persistDocRefs(); scheduleSidebarRender(); } },
       ...(list === 'recent' ? [{ label: 'Remove from Recent', icon: 'x' as const, run: () => updateDocRefs(items => items === pinnedDocs ? items : removeRef(items, ref)) }] : []),
     ]);
   }
@@ -6383,7 +6383,7 @@ type TaskLocation = {
     { id:'editor.find', title:'Find in Document', category:'Editor', keywords:['search','find'], shortcut:'Ctrl+Shift+F', isEnabled:needsEditor, run:() => { openFind(); } },
     { id:'view.presentation', title:'Toggle Presentation Mode', category:'View', shortcut:'F12', isEnabled:needsEditor, run:() => $id('btn-presentation').click() },
     { id:'folder.orphan-assets', title:'Find Orphan Assets in Current Folder', category:'Navigation', keywords:['assets unused unreferenced images'], isEnabled:()=>!!l1Active && !outputsMode, disabledReason:()=>'Select a folder first', run:loadOrphanAssets },
-    { id:'doc.pin', title:'Pin / Unpin Document in Sidebar', category:'File', keywords:['pin favorite bookmark sidebar'], isEnabled:()=>!!currentDocRef(), disabledReason:()=>'Open a saved document first', run:togglePinCurrent },
+    { id:'doc.pin', title:'Star / Unstar Document', category:'File', keywords:['star favorite bookmark pin sidebar'], isEnabled:()=>!!currentDocRef(), disabledReason:()=>'Open a saved document first', run:togglePinCurrent },
     { id:'view.sidebar', title:'Toggle Sidebar', category:'View', keywords:['navigation collapse panel'], shortcut:'Ctrl+\\', run:toggleSidebar },
     { id:'view.zoom-in', title:'Zoom In', category:'View', shortcut:'Ctrl++', isEnabled:needsWorkspace, run:() => stepContentZoom(1) },
     { id:'view.zoom-out', title:'Zoom Out', category:'View', shortcut:'Ctrl+-', isEnabled:needsWorkspace, run:() => stepContentZoom(-1) },

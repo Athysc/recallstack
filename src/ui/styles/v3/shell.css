@@ -141,8 +141,8 @@
 .sb-doc.dragging { opacity: .45; }
 .sb-doc.drop-before { box-shadow: inset 0 2px 0 var(--accent); }
 .sb-empty svg.inline { display: inline; width: 12px; height: 12px; vertical-align: -2px; }
-#btn-pin-doc.on { color: var(--accent); }
-#btn-pin-doc.on svg { fill: color-mix(in srgb, var(--accent) 35%, transparent); }
+#btn-pin-doc.on, .fp-row .ui-icon-btn.on[data-act="row-pin"] { color: var(--yellow); }
+#btn-pin-doc.on svg, .fp-row .ui-icon-btn.on[data-act="row-pin"] svg { fill: currentColor; }
 .sb-subtree { display: flex; flex-direction: column; gap: 1px; padding-left: 14px; }
 .sb-subtree .tree-row { height: calc(var(--row-h) - 2px); }
 #app.sb-collapsed .sb-subtree { display: none; }

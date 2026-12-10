@@ -108,7 +108,7 @@ function rowHtml(note: FolderNote, index: number, model: FolderPageModel, icon: 
     + `<span class="r-main"><span class="r-title">${esc(title)}</span><span class="r-excerpt">${esc(note.excerpt ?? "")}</span></span>`
     + `<span class="r-meta">${sub ? `<span class="ui-chip muted">${icon("folder")}${esc(sub.replace(/\//g, " / "))}</span>` : ""}`
     + `<span class="r-actions">`
-    + `<button class="ui-icon-btn sm${pinned ? " on" : ""}" data-act="row-pin" title="${pinned ? "Unpin from sidebar" : "Pin to sidebar"}">${icon("pin")}</button>`
+    + `<button class="ui-icon-btn sm${pinned ? " on" : ""}" data-act="row-pin" title="${pinned ? "Unstar" : "Star (show in sidebar)"}">${icon("star")}</button>`
     + `<button class="ui-icon-btn sm" data-act="row-archive" title="${model.archived ? "Restore" : "Archive"}">${icon(model.archived ? "refresh" : "archive")}</button>`
     + `</span></span>`
     + `<span class="r-time">${esc(relativeTime(note.mtime, model.now))}</span></div>`;

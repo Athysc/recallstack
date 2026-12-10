@@ -329,9 +329,10 @@ _Update at the end of each phase: what's done, what's half-done, gotchas._
   - UI: `#btn-pin-doc` in the editor toolbar (`.on` when pinned), palette `doc.pin`; rows are
     `.sb-doc` (click = preview tab, Ctrl+click/double-click = keep tab, right-click menu, × unpins,
     drag reorders). Missing files: Recent entries drop silently, Pinned asks before removing.
-  - Naming clash to resolve in Phase 6: the tab "keep open" pin (preview bar "Pinned/Not Pinned")
-    uses the same pin icon and word as the sidebar Pinned list. Rename the tab concept to
-    "Keep open" with a different icon when the document header is rebuilt.
+  - Naming: the sidebar list is shown to users as **Starred** with a star icon (toolbar
+    `#btn-pin-doc`, folder-row star, palette "Star / Unstar Document", toasts, menus), so
+    "pin" now only means keeping a tab open. Internal names stay `pins`/`pinnedDocs`/
+    `#sb-pinned*`/`recallstack-pinned-docs`, so no data migration was needed.
   - Budget work: `migrateGlobalTasksOnce` → lazy `features/tasks/migrate-global.ts`; orphan assets
     → lazy `features/assets/orphans-view.ts`; duplicate inline SVGs → registry (`copy`, `move`
     added); dead code removed (`npx tsc --noEmit --noUnusedLocals` is a quick way to find more).
