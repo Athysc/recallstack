@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { assetLocation, clipFilename, formatAssetSize, isImageFilename, orphanAssetNames, referencedAssets } from "../../src/features/assets/catalog.ts";
-import { groupOutputFiles, outputDocumentPath } from "../../src/features/outputs/files.ts";
+import { filesUnder, groupOutputFiles, outputDocumentPath } from "../../src/features/outputs/files.ts";
 
 test("asset helpers resolve archive paths and markdown references", () => {
   assert.deepEqual(assetLocation("project/notes/Test.md", "ignored"), { parentParts: ["project", "notes"], prefix: "assets/" });
@@ -22,4 +22,11 @@ test("outputs helpers group and construct stable editor paths", () => {
   assert.equal(grouped.get("markdown")?.[0].name, "z.md");
   assert.equal(grouped.get("image")?.[0].name, "a.png");
   assert.equal(outputDocumentPath("reports", "nested/z.md"), "outputs/reports/nested/z.md");
+});
+
+test("filesUnder keeps only files below the selected sub-folder", () => {
+  const files = ["a.md", "def/n.txt", "def/xyz/s.md", "def/xyz/deep/a.md", "defx/o.md"].map(subPath => ({ subPath }) as any);
+  assert.equal(filesUnder(files, "").length, 5);
+  assert.deepEqual(filesUnder(files, "def").map(f => f.subPath), ["def/n.txt", "def/xyz/s.md", "def/xyz/deep/a.md"]);
+  assert.deepEqual(filesUnder(files, "def/xyz").map(f => f.subPath), ["def/xyz/s.md", "def/xyz/deep/a.md"]);
 });

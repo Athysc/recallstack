@@ -3,11 +3,13 @@ import test from "node:test";
 import {
   activeTab,
   findTabByPath,
+  isMissingFileError,
   relativeTab,
   rememberClosedTab,
   remapTabPaths,
   reorderTabs,
   syncTabFromDocument,
+  tabsCarriedAcrossWorkspaceSwitch,
   type EditorTab,
 } from "../../src/features/editor/tabs.ts";
 
@@ -42,4 +44,26 @@ test("document snapshots update dirty state and closed-history bounds", () => {
   rememberClosedTab(history, item, 1);
   rememberClosedTab(history, tab(2, "b.md"), 1);
   assert.deepEqual(history.map(entry => entry.path), ["b.md"]);
+});
+
+test("only a genuinely missing file counts as a reason to drop its tab", () => {
+  assert.equal(isMissingFileError(new DOMException("File not found: a.md", "NotFoundError")), true);
+  assert.equal(isMissingFileError({ name: "NotFoundError", message: "Directory not found: Notes" }), true);
+  assert.equal(isMissingFileError("No such file or directory (os error 2)"), true);
+  assert.equal(isMissingFileError(new Error("The system cannot find the file specified. (os error 2)")), true);
+  // Transient / unrelated failures must keep the tab open.
+  assert.equal(isMissingFileError(null), false);
+  assert.equal(isMissingFileError(new DOMException("denied", "NotAllowedError")), false);
+  assert.equal(isMissingFileError(new TypeError("Cannot read properties of null (reading 'getDirectoryHandle')")), false);
+  assert.equal(isMissingFileError(new Error("This external file is no longer available")), false);
+  assert.equal(isMissingFileError("os error 20"), false);
+});
+
+test("every pinned tab, including Outputs and external ones, survives a workspace switch", () => {
+  const dynamic = tab(1, "notes/scratch.md");
+  const pinnedNote = { ...tab(2, "notes/a.md"), pinned: true, workspace: "work" };
+  const pinnedOutputs = { ...tab(3, "outputs/report.md", true), pinned: true };
+  const pinnedExternal = { ...tab(4, "/tmp/x.md", false, true), pinned: true };
+  const carried = tabsCarriedAcrossWorkspaceSwitch([dynamic, pinnedNote, pinnedOutputs, pinnedExternal]);
+  assert.deepEqual(carried.map(item => item.id), [2, 3, 4]);
 });

@@ -2,92 +2,85 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-import { parseThemeCatalog, parseExternalThemeCatalog } from "../../src/features/themes/catalog.ts";
-import { colorContrastRatio, darkenHex, hexToRgba, mixHex, readableThemeAccent, themeRuntimeState } from "../../src/features/themes/runtime.ts";
+import { parseExternalThemeCatalog } from "../../src/features/themes/catalog.ts";
+import {
+  BUILTIN_THEME_CATALOG, LEGACY_LIGHT_THEME_IDS, colorContrastRatio, darkenHex, hexToRgba, mixHex,
+  readableThemeAccent, themeRuntimeState,
+} from "../../src/features/themes/runtime.ts";
 
-test("the built-in theme catalog is valid", async () => {
-  const source = await readFile(new URL("../../builtin-themes.json", import.meta.url), "utf8");
-  const catalog = parseThemeCatalog(source);
+const ROLES = [
+  "--base", "--mantle", "--crust", "--surface0", "--surface1", "--surface2",
+  "--overlay0", "--overlay1", "--subtext0", "--subtext1", "--text",
+  "--lavender", "--blue", "--sapphire", "--green", "--yellow", "--peach",
+  "--red", "--mauve", "--pink",
+];
 
-  assert.equal(catalog.version, 1);
-  assert.ok(catalog.themes.length >= 20, `expected the full built-in set, got ${catalog.themes.length}`);
-  assert.ok(catalog.themes.some((theme) => theme.id === catalog.defaultTheme));
-  assert.ok(catalog.themes.some((theme) => theme.mode === "light"));
-  assert.ok(catalog.themes.some((theme) => theme.mode === "dark"));
+async function allThemes() {
+  const pack = parseExternalThemeCatalog(await readFile(new URL("../../theme-pack.json", import.meta.url), "utf8"));
+  return [...BUILTIN_THEME_CATALOG.themes, ...pack];
+}
+
+test("built-ins are exactly Mocha Dark and Mocha Light and pass validation", () => {
+  const themes = BUILTIN_THEME_CATALOG.themes;
+  assert.deepEqual(themes.map(theme => [theme.id, theme.mode]), [["catppuccin", "dark"], ["catppuccin-latte", "light"]]);
+  assert.equal(BUILTIN_THEME_CATALOG.defaultTheme, "catppuccin");
+  // Round-trip through the user-file validator so built-ins obey the same rules.
+  assert.equal(parseExternalThemeCatalog(JSON.stringify(themes)).length, 2);
 });
 
-test("the bundled theme.json sample is a valid catalog to copy from", async () => {
-  const source = await readFile(new URL("../../themes.json", import.meta.url), "utf8");
-  const catalog = parseThemeCatalog(source);
-
-  assert.equal(catalog.version, 1);
-  assert.ok(catalog.themes.length >= 1 && catalog.themes.length <= 4, "the sample stays small");
-  assert.ok(catalog.themes.some((theme) => theme.id === catalog.defaultTheme));
-  assert.ok(catalog.themes.some((theme) => theme.mode === "light"));
-  assert.ok(catalog.themes.some((theme) => theme.mode === "dark"));
+test("the theme pack is valid, carries no dead variables and does not shadow built-ins", async () => {
+  const pack = parseExternalThemeCatalog(await readFile(new URL("../../theme-pack.json", import.meta.url), "utf8"));
+  assert.ok(pack.length >= 20, `expected the full pack, got ${pack.length}`);
+  const builtinIds = new Set(BUILTIN_THEME_CATALOG.themes.map(theme => theme.id));
+  for (const theme of pack) {
+    assert.ok(!builtinIds.has(theme.id), `${theme.id} shadows a built-in`);
+    for (const key of Object.keys(theme.variables)) assert.doesNotMatch(key, /^--(appbar-|nav1-|nav2-|btn-presentation-)/, `${theme.id} ${key}`);
+  }
+  const packLight = pack.filter(theme => theme.mode === "light").map(theme => theme.id).sort();
+  assert.deepEqual([...LEGACY_LIGHT_THEME_IDS].sort(), packLight, "legacy light ids match the pack's light themes");
 });
 
-test("active-tab accents retain readable contrast in every built-in theme", async () => {
-  const source = await readFile(new URL("../../builtin-themes.json", import.meta.url), "utf8");
-  const catalog = parseThemeCatalog(source);
-  for (const theme of catalog.themes) {
+test("active-tab accents retain readable contrast in every theme", async () => {
+  for (const theme of await allThemes()) {
     const background = mixHex(theme.variables["--mauve"], theme.variables["--mantle"], 0.14);
     const accent = readableThemeAccent(theme.variables["--mauve"], background);
     assert.ok(colorContrastRatio(accent, background) >= 4.5, theme.id);
   }
 });
 
-test("no built-in theme reuses one colour for two palette roles", async () => {
-  const source = await readFile(new URL("../../builtin-themes.json", import.meta.url), "utf8");
-  const catalog = parseThemeCatalog(source);
-  const roles = [
-    "--base", "--mantle", "--crust", "--surface0", "--surface1", "--surface2",
-    "--overlay0", "--overlay1", "--subtext0", "--subtext1", "--text",
-    "--lavender", "--blue", "--sapphire", "--green", "--yellow", "--peach",
-    "--red", "--mauve", "--pink",
-  ];
-  for (const theme of catalog.themes) {
-    const used = roles.map((role) => theme.variables[role].toLowerCase());
-    assert.equal(new Set(used).size, roles.length, `${theme.id} repeats a colour across roles`);
+test("no theme reuses one colour for two palette roles", async () => {
+  for (const theme of await allThemes()) {
+    const used = ROLES.map((role) => theme.variables[role].toLowerCase());
+    assert.equal(new Set(used).size, ROLES.length, `${theme.id} repeats a colour across roles`);
   }
 });
 
-test("theme validation rejects duplicate ids and missing colors", async () => {
-  const source = await readFile(new URL("../../builtin-themes.json", import.meta.url), "utf8");
-  const duplicate = JSON.parse(source);
-  duplicate.themes[1].id = duplicate.themes[0].id;
-  assert.throws(() => parseThemeCatalog(JSON.stringify(duplicate)), /duplicated/);
+test("theme validation rejects duplicate ids and missing colors", () => {
+  const themes = structuredClone(BUILTIN_THEME_CATALOG.themes);
+  const duplicate = structuredClone(themes);
+  duplicate[1].id = duplicate[0].id;
+  assert.throws(() => parseExternalThemeCatalog(JSON.stringify({ themes: duplicate })), /duplicated/);
 
-  const missingColor = JSON.parse(source);
-  delete missingColor.themes[0].variables["--base"];
-  assert.throws(() => parseThemeCatalog(JSON.stringify(missingColor)), /missing required variable --base/);
+  delete themes[0].variables["--base"];
+  assert.throws(() => parseExternalThemeCatalog(JSON.stringify(themes)), /missing required variable --base/);
 });
 
-test("theme runtime derives indexed state and color tints", async () => {
-  const source = await readFile(new URL("../../builtin-themes.json", import.meta.url), "utf8");
-  const catalog = parseThemeCatalog(source);
+test("theme runtime derives indexed state and color tints", () => {
+  const catalog = BUILTIN_THEME_CATALOG;
   const state = themeRuntimeState(catalog);
   assert.equal(state.defaultTheme, catalog.defaultTheme);
   assert.equal(state.details[catalog.defaultTheme].id, catalog.defaultTheme);
-  assert.equal(state.variables[catalog.defaultTheme]["--blue"], catalog.themes.find(theme => theme.id === catalog.defaultTheme)?.variables["--blue"]);
+  assert.equal(state.details["catppuccin-latte"].mode, "light");
+  assert.equal(state.variables[catalog.defaultTheme]["--blue"], "#89b4fa");
   assert.equal(hexToRgba("#89b4fa", 0.2), "rgba(137,180,250,0.2)");
   assert.equal(darkenHex("#ffffff"), "rgb(140,140,140)");
 });
 
-test("the bundled external theme sample is a valid extra-theme file", async () => {
-  const source = await readFile(new URL("../../external-themes.sample.json", import.meta.url), "utf8");
-  const themes = parseExternalThemeCatalog(source);
-  assert.equal(themes.length, 2);
-  assert.deepEqual(themes.map((theme) => theme.id).sort(), ["lupine", "osaka-jade"]);
-  assert.ok(themes.some((theme) => theme.mode === "light"));
-  assert.ok(themes.some((theme) => theme.mode === "dark"));
-});
-
-test("parseExternalThemeCatalog accepts a bare array and needs no defaultTheme", async () => {
-  const source = await readFile(new URL("../../external-themes.sample.json", import.meta.url), "utf8");
-  const asArray = JSON.stringify(JSON.parse(source).themes);
-  const themes = parseExternalThemeCatalog(asArray);
-  assert.equal(themes.length, 2);
+test("parseExternalThemeCatalog accepts a bare array or a themes object", async () => {
+  const source = await readFile(new URL("../../theme-pack.json", import.meta.url), "utf8");
+  const pack = JSON.parse(source);
+  assert.equal(parseExternalThemeCatalog(JSON.stringify(pack.themes)).length, pack.themes.length);
+  assert.equal(parseExternalThemeCatalog(JSON.stringify({ themes: pack.themes.slice(0, 2) })).length, 2);
 });
 
 test("parseExternalThemeCatalog rejects malformed input", () => {

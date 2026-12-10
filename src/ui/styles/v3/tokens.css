@@ -1,0 +1,41 @@
+/* RecallStack v3 — semantic design tokens.
+   Derived from the theme palette (--base, --mantle, --surface0 …) that the
+   built-in and external themes set, so every theme keeps working. New UI
+   code uses only these names; the palette names stay the theme contract. */
+:root {
+  --font-ui: var(--font-family, "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif);
+  --font-mono: "JetBrains Mono", "Cascadia Code", "Fira Code", ui-monospace, monospace;
+
+  --bg: var(--base);
+  --bg-raised: color-mix(in srgb, var(--base) 86%, var(--surface0));
+  --bg-sunk: var(--mantle);
+  --bg-deep: var(--crust);
+  --surface: var(--surface0);
+  --surface-2: var(--surface1);
+  --line: color-mix(in srgb, var(--text) 8%, transparent);
+  --line-strong: color-mix(in srgb, var(--text) 14%, transparent);
+  --text-2: var(--subtext0);
+  --text-3: var(--overlay1);
+  --accent: var(--mauve);
+  --accent-ink: var(--base);
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+
+  --radius: 8px;
+  --radius-sm: 6px;
+  --radius-lg: 14px;
+  --sb-w: 264px;
+  --insp-w: 280px;
+  --row-h: 30px;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --shadow: 0 18px 50px rgba(0, 0, 0, .45), 0 2px 8px rgba(0, 0, 0, .3);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .18);
+}
+:root[data-theme-mode="light"] {
+  --line: color-mix(in srgb, var(--text) 9%, transparent);
+  --line-strong: color-mix(in srgb, var(--text) 16%, transparent);
+  --bg-raised: color-mix(in srgb, var(--base) 70%, #fff);
+  --shadow: 0 18px 50px rgba(30, 30, 60, .16), 0 2px 8px rgba(30, 30, 60, .08);
+  --shadow-sm: 0 1px 2px rgba(30, 30, 60, .1);
+}
+:root[data-density="compact"] { --row-h: 26px; }
+@media (prefers-reduced-motion: reduce) { :root { --ease: steps(1, end); } }

@@ -134,3 +134,25 @@ export function rememberClosedTab(
   history.push({ path: tab.path, title: tab.title });
   while (history.length > limit) history.shift();
 }
+
+// True only when an open failed because the file itself is gone — the one case
+// where dropping its tab is right. Anything else (a folder lookup, an asset or
+// draft read, an editor error) is a transient failure: the tab must survive.
+// Browser FS Access and the desktop bridge both raise DOMException
+// "NotFoundError"; native external reads surface the OS message as a string.
+export function isMissingFileError(error: unknown): boolean {
+  if (!error) return false;
+  if (typeof error === "object" && "name" in error && (error as { name?: unknown }).name === "NotFoundError") return true;
+  const message = typeof error === "string"
+    ? error
+    : typeof error === "object" && "message" in error ? String((error as { message?: unknown }).message ?? "") : "";
+  return /no such file|os error 2\b|cannot find the (file|path)|file not found/i.test(message);
+}
+
+// Tabs that survive a workspace switch: every pinned tab. Outputs and external
+// (temporary) tabs are keyed by absolute paths/handles, not the workspace, so
+// they belong in the strip whatever workspace or folder is selected. Only the
+// single unpinned "dynamic" tab is scratch and is dropped.
+export function tabsCarriedAcrossWorkspaceSwitch(tabs: EditorTab[]): EditorTab[] {
+  return tabs.filter(tab => tab.pinned);
+}

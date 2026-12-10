@@ -50,8 +50,6 @@ export function buildTaskFilename(title: unknown, metadata: Partial<TaskFilename
   return `${cleanTitle} -- s${taskDateToFilenameValue(metadata.startDate)}_c${taskDateToFilenameValue(metadata.completedDate)}_due${taskDateToFilenameValue(metadata.dueDate)}_${normalizeTaskPriority(metadata.priority)}.md`;
 }
 
-type FilenameExists = (filename: string) => boolean | Promise<boolean>;
-
 function splitFilename(filename: string): { stem: string; extension: string } {
   const dot = filename.lastIndexOf(".");
   return dot > 0
@@ -59,17 +57,32 @@ function splitFilename(filename: string): { stem: string; extension: string } {
     : { stem: filename, extension: "" };
 }
 
-/** Return Name (2), Name (3), etc., while keeping task metadata parseable and hidden. */
-export async function nextDuplicateFilename(filename: string, exists: FilenameExists): Promise<string> {
+/**
+ * Next duplicate name: one past the highest existing "Name (N)" copy of the
+ * same base (never filling gaps), starting at "Name (2)". Duplicating a copy
+ * numbers from the same base ("abc (2).md" → "abc (3).md"). Task copies keep
+ * their metadata parseable; any task file with the numbered title counts.
+ * `existingNames` lists the files already in the destination folder.
+ */
+export function nextDuplicateFilename(filename: string, existingNames: Iterable<string>): string {
   const task = parseTaskFilename(filename);
   const { stem, extension } = splitFilename(filename);
   const base = (task?.title || stem).replace(/\s+\(\d+\)$/u, "").trim() || "Untitled";
-
-  for (let number = 2; ; number += 1) {
+  const numbered = new RegExp(`^${base.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\((\\d+)\\)$`, "iu");
+  const taken = new Set<string>();
+  let highest = 1;
+  for (const name of existingNames) {
+    taken.add(name.toLowerCase());
+    const existingTask = parseTaskFilename(name);
+    const parts = splitFilename(name);
+    if (!task && (existingTask || parts.extension.toLowerCase() !== extension.toLowerCase())) continue;
+    if (task && !existingTask) continue;
+    const match = numbered.exec(existingTask ? existingTask.title : parts.stem);
+    if (match) highest = Math.max(highest, Number(match[1]));
+  }
+  for (let number = highest + 1; ; number += 1) {
     const numberedTitle = `${base} (${number})`;
-    const candidate = task
-      ? buildTaskFilename(numberedTitle, task)
-      : `${numberedTitle}${extension}`;
-    if (!await exists(candidate)) return candidate;
+    const candidate = task ? buildTaskFilename(numberedTitle, task) : `${numberedTitle}${extension}`;
+    if (!taken.has(candidate.toLowerCase())) return candidate;
   }
 }

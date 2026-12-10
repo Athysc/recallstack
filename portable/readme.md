@@ -55,7 +55,7 @@ When a System folder is set, a **`sys` workspace appears last** in the workspace
 
 ### Workspace Outputs Folder
 
-The Outputs icon beside workspace refresh opens the configured Outputs folder. Configure the path from **Settings**. If no path is set, RecallStack defaults to `<workspace path>/openbrain/outputs` using the platform's native path handling and creates the folder automatically when needed. The **Settings** dialog is a fixed-height, two-column layout: the tile grid and the four path panels — **Extra Data Folder**, **Outputs folder**, **External theme file**, and **System folder** — stack in the left column, and the **Theme** list fills the full height of the right column.
+**Outputs** in the sidebar opens the configured Outputs folder. Its folders appear under it as a tree up to three levels deep (for example `deliverables › def › xyz`); click a twisty to collapse a branch. Selecting a folder lists every file beneath it, newest first, each row showing the title, the sub-folder path below the selected folder (for anything nested deeper), the last-modified date and time, and the extension. Extensions show as a colored chip. The **layers** button in the list header toggles grouping by file type (off by default); the clock button toggles newest / A–Z. Configure the path from **Settings**. If no path is set, RecallStack defaults to `<workspace path>/openbrain/outputs` using the platform's native path handling and creates the folder automatically when needed. The **Settings** dialog is a fixed-height, two-column layout: the tile grid and the four path panels — **Extra Data Folder**, **Outputs folder**, **External theme file**, and **System folder** — stack in the left column, and the **Theme** list fills the full height of the right column.
 
 ### Opening a Workspace
 
@@ -71,13 +71,13 @@ These shortcuts are available throughout the main application:
 | **Ctrl + P** | **Command Palette** — find and run application commands, search notes and tags, open help |
 | **Ctrl + Shift + T** | **Theme switcher** — arrow through themes with a live preview; Enter applies |
 | **Ctrl + Space** | **Open Tabs selector** — switch between every currently open Note, Task, Working Task, Journal, or Output tab |
-| **Ctrl + L** | **Notes listing** — the current folder's notes in a listing modal (with an *Archive* toggle); folder clicks open it too |
-| **Ctrl + T** | **Task listing** — every workspace task, grouped by status and color-coded by priority, with **→ Working** / **Archive** per row |
-| **Ctrl + W** | **Working Task listing** — `tasks/working/`, color-coded, with a **← Task** toggle per row |
+| **Ctrl + L** | **Folder page** — show the current folder's notes and focus the filter; clicking a folder opens it too |
+| **Ctrl + T** | **Tasks page** — every task, grouped by status and color-coded by priority, with **→ Working** / **Archive** per row |
+| **Ctrl + W** | **Working page** — `tasks/working/`, color-coded, with a **← Task** button per row |
 | **Ctrl + J** | **Daily Journal** — open or focus today's journal note |
 | **Ctrl + N** | **New file picker** — choose Note, Task, or Working Task (quick keys `n` / `t` / `w`) |
 
-The listing modals, Open Tabs selector, and theme switcher all share the same keys: **J / ↓** and **K / ↑** to move, **Enter** to open, **Esc** to close, and a displayed letter code to jump. In the Open Tabs selector **X** closes the selected tab.
+The Open Tabs selector and theme switcher share the same keys: **J / ↓** and **K / ↑** to move, **Enter** to open, **Esc** to close, and a displayed letter code to jump. In the Open Tabs selector **X** closes the selected tab.
 
 In the Open Tabs selector, use **J / ↓** to move down, **K / ↑** to move up, **Enter** to open the selection, **X** to close the selected tab, or type its displayed letter code to jump immediately. Press **Escape** to cancel without changing tabs.
 
@@ -143,7 +143,7 @@ cd RecallStack-*/
 ./recallstack
 ```
 
-Keep `readme.md`, `changes.md`, `builtin-themes.json`, and `theme.json` beside `recallstack`. The archive also includes a desktop entry and application icon under `share/`; these can be copied to the equivalent paths below `~/.local/share/` if desktop-menu integration is wanted.
+Keep `readme.md`, `changes.md`, and `theme-pack.json` beside `recallstack`. The archive also includes a desktop entry and application icon under `share/`; these can be copied to the equivalent paths below `~/.local/share/` if desktop-menu integration is wanted.
 
 #### Install as an Arch package
 
@@ -214,8 +214,7 @@ README.txt
 LICENSE
 readme.md
 changes.md
-builtin-themes.json
-theme.json
+theme-pack.json
 ```
 
 Run `RecallStack.exe`; administrator access is not required. If the application does not open, install or repair the Microsoft Edge WebView2 Evergreen Runtime. Unsigned local builds may display a Windows SmartScreen warning.
@@ -269,11 +268,12 @@ A compact **Libraries** bar appears along the bottom of the app after a workspac
 - **Markdown** — markdown rendering
 - **Syntax** — common syntax highlighting
 - **Syntax+** — lazy-loaded extended syntax support
-- **Diagrams** — Mermaid diagram rendering
+- **Mermaid** — Mermaid diagram rendering
 - **SQLite** — native SQLite/index support
 
-Each chip shows its source, such as **`(local)`** for bundled rendering
-libraries or **`(native)`** for the Rust SQLite index:
+Each one is a colored dot followed by its name in the status bar; hover it for
+its source (**local** for bundled libraries, **native** for the Rust SQLite
+index) and details:
 
 - Green means the library is loaded and ready.
 - Yellow means it is still loading.
@@ -314,9 +314,11 @@ Shows folders inside `Data/[workspace]/`.
 | **+** | Create a new top-level folder |
 | Pencil icon | Rename the currently selected folder; disabled when none is selected |
 | Daily Journal icon *(colored)* | Open or focus today’s pinned Daily Journal tab (`Ctrl+J`) |
-| Task listing icon | Open the Task listing modal (`Ctrl+T`) |
-| Working Task listing icon *(colored)* | Open the Working Task listing modal (`Ctrl+W`) |
-| Folder / subfolder buttons | Select the folder and open its Notes listing modal (`Ctrl+L` reopens it) |
+| Working *(sidebar, above Tasks)* | Show the Working page (`Ctrl+W`) |
+| Tasks *(sidebar)* | Show the Tasks page (`Ctrl+T`) |
+| Folders in the sidebar | Open the folder page: notes (subfolders list nested notes too), filter, sort, Archived toggle, list/cards layout (`Ctrl+L` focuses the filter) |
+| Starred *(sidebar)* | Documents you starred with the toolbar ★ button; drag to reorder |
+| Recent *(sidebar)* | The last documents opened in the workspace: 5 by default, 0–20 via **Settings → Recent documents in the sidebar** |
 | Folder buttons *(default)* | Select a folder; one button per folder |
 | Folder dropdown *(combo mode)* | Single dropdown spanning the full row; switch folders by selecting from it |
 
@@ -387,14 +389,22 @@ The filename prompt is 60% of the current application width and selects the gene
 
 ## Search Results
 
+Search results open in their own **Search tab**, first in the tab strip, labelled
+**Search Results (N)** with the number of results found. Each result opens in its own tab, or
+switches to it if it is already open, so you can click back to the Search tab and
+open the next result without losing your place. **Ctrl+click** (or **Ctrl+Enter**)
+opens a result but stays on the results. Close the Search tab with its **×**, the
+search box's clear button, or **Escape** in the search box.
+
 Workspace search results are keyboard-friendly:
 
 | Key | Action |
 |---|---|
 | `J` / `↓` | Move to the next result |
 | `K` / `↑` | Move to the previous result |
-| `Enter` | Open the selected result |
-| `Escape` | Exit search results and return to the previous view |
+| `Enter` | Open the selected result in its own tab |
+| `Ctrl+Enter` | Open it but stay on the results |
+| `Escape` | Return to the previous view (the Search tab stays) |
 | Displayed one- or two-letter code | Jump directly to that result, using the same instant code system as the tab/task switchers |
 
 Search results also mark notes already open in tabs. Focusing the search box restores the last buffered result set when one exists.
@@ -433,7 +443,7 @@ RecallStack saves your work automatically — in most situations you never need 
 | Book/link icon | — | Copy a RecallStack markdown link to the selected file. Paste it into another note; when rendered in RecallStack preview, clicking it opens that file inside the app |
 | **Save** | `Ctrl+S` | Save current content immediately. Required for title changes; otherwise auto-save handles content updates |
 | Task icon | — | Convert note → task (moves to `tasks/` folder) |
-| Copy icon | — | Save, then duplicate the current file as `Name (2)`, incrementing the number when needed |
+| Copy icon *(Duplicate File in the palette)* | — | Save, then duplicate the open file beside it as `Name (N).ext`, always one past the highest existing copy number (gaps are never reused); duplicating a copy numbers from the same base (`abc (2).md` → `abc (3).md`). Works for notes, tasks, working tasks, journals, Outputs files and desktop temporary files; the copy opens in its own tab |
 | Move icon | — | Move file to a different folder or to a top-level folder **root** destination |
 | Archive icon | — | Move file to `archived/` subfolder; hidden for root-level notes |
 | Restore icon | — | Move archived file back to active folder |
@@ -480,6 +490,7 @@ A note opens showing only the rendered **Preview** (full width). Behind it is a 
 RecallStack keeps a single shared editor and preview pane, but a **tab strip** above the editor toolbar lets you keep several files open at once and switch between them without losing your place.
 
 - Each open file gets a tab showing its title (long titles are truncated with an ellipsis) and a **×** close button
+- By default the tab bar **wraps** onto extra rows as tabs are added, growing and shrinking with the number and width of tabs. **Settings → Tab Bar** switches it to a single row that **scrolls** sideways instead
 - A small dot appears on a tab with unsaved changes
 - Click a tab to activate it — the shared editor and preview swap to that file
 - The active tab's title is bold and uses a contrast-adjusted theme accent so it remains distinct in light and dark themes
@@ -569,8 +580,8 @@ Commands are shown or enabled based on context — most **File** and **Editor** 
 | Search Notes | `Ctrl+/`, `Ctrl+F` *(and `Ctrl+Shift+F` when no document is open)* |
 | Open Today Journal | `Ctrl+J` |
 | Open Task quick selector | — |
-| Show Task Listing | `Ctrl+T` |
-| Show Working Task Listing | `Ctrl+W` |
+| Show Tasks | `Ctrl+T` |
+| Show Working Tasks | `Ctrl+W` |
 | Toggle Presentation Mode | `F12` |
 | Zoom In / Out / Reset | `Ctrl++`, `Ctrl+-`, `Ctrl+0` |
 | Next Tab | `Ctrl+Tab` |
@@ -582,8 +593,8 @@ Commands are shown or enabled based on context — most **File** and **Editor** 
 |---|---|
 | Create Working Task | — |
 | Open Task quick selector | — |
-| Show Task Listing | `Ctrl+T` |
-| Show Working Task Listing | `Ctrl+W` |
+| Show Tasks | `Ctrl+T` |
+| Show Working Tasks | `Ctrl+W` |
 
 #### View
 
@@ -593,7 +604,7 @@ Commands are shown or enabled based on context — most **File** and **Editor** 
 | Edit / Preview | `I` (edit) · `Esc` (preview) |
 | Change Theme *(opens an argument list)* | — |
 | Open Theme Switcher | `Ctrl+Shift+T` |
-| Show Notes Listing | `Ctrl+L` |
+| Show Folder Page | `Ctrl+L` |
 
 #### Editor
 
@@ -627,49 +638,37 @@ Commands are shown or enabled based on context — most **File** and **Editor** 
 
 ---
 
-## Listing Modals (Notes / Tasks / Working Tasks)
+## Folder, Tasks and Working Pages
 
-Note, task, and working-task browsing all happen in a centered listing modal
-sized to 80% × 60% of the window, so the editor and preview stay visible behind
-it:
+Folders, Tasks and Working tasks all open as a **page** in the main area, with
+the same layout: breadcrumbs, a count, a filter, **Last modified / A–Z** sort,
+an **Archived** toggle and a list or cards layout. Click a row to preview it,
+Ctrl+click or double-click to keep its tab. Each list remembers its own sort.
 
-- **Ctrl + T** — **Task listing** for the workspace `tasks/` folder.
-- **Ctrl + W** — **Working Task listing** for `tasks/working/`.
-- **Ctrl + L** — **Notes listing** for the currently selected folder. Clicking a
-  folder or subfolder in the nav bar opens it automatically (Inbox and Outputs
-  still use the inline list).
+- **Ctrl + L** — the **folder page** for the current folder, with its filter
+  focused. Clicking a top-level folder in the sidebar opens its first
+  subfolder (use the breadcrumb to see the top-level folder itself). **New
+  note** creates a dated Markdown file in that folder at once and selects its
+  title, so you can type the name straight away — no picker. Subfolders appear as chips; each row can star the note or archive /
+  restore it. Folders named `inbox` keep the inline list (any file type).
+- **Ctrl + T** — the **Tasks page** for the shared `tasks/` folder.
+- **Ctrl + W** — the **Working page** for `tasks/working/`.
 
-Every list uses the coded-jump navigation: arrow keys or **J / K** to move, a
-displayed one- or two-letter code to jump instantly, **Enter** to open, **Ctrl +
-Enter** to open pinned, **Esc** to close.
-
-**Header controls**
-
-- **Sort** button — toggles between **A–Z** and **Modified**. Each list
-  remembers its own choice across restarts.
-- **Show archived** button (Task and Notes listings) — switches the list to the
-  `archived/` folder for that scope. Toggle it off to return to the live list.
+Pressing the shortcut again while that page is showing focuses its filter.
 
 **Grouping & color**
 
-- The **Task listing** is split into sections — **Tasks**, **Completed**, **In
-  QA Review**, **Marked for Deployment**, **Deployed**, **Backlog / Deferred** —
-  and every task row is color-coded by priority (High / Normal / Low / Blocked /
-  On hold). The Working Task listing is one flat, color-coded list.
+- The **Tasks page** is split into sections — tasks first, then **Completed**,
+  **In QA Review**, **Marked for Deployment**, **Deployed**, **Backlog /
+  Deferred** — sorted by priority within each section. Every task row carries a
+  priority color (High / Normal / Low / Blocked / On hold).
 
 **Row actions** (the trailing button on each row)
 
-- **Task listing → Tasks section**: **→ Working** moves the task into
-  `tasks/working/`.
-- **Task listing → any status section**: **Archive** moves the task into
-  `tasks/archived/`.
-- **Working Task listing**: **← Task** returns the task to `tasks/`.
-- **Notes listing**: **Archive** moves the note into that folder's `archived/`.
-- **When showing archived**: every row's button is **Restore**, moving the file
-  back out of `archived/`.
-
-The affected row drops off the list immediately; the modal stays open until you
-pick a file to view.
+- **Tasks page → plain tasks**: **→ Working** moves the task into `tasks/working/`.
+- **Tasks page → any status section**: **Archive** moves it into `tasks/archived/`.
+- **Working page**: **← Task** returns the task to `tasks/`.
+- **With Archived on**: every row's button is **Restore**.
 
 ## Theme Switcher
 
@@ -684,9 +683,9 @@ workspace; **Esc** reverts to the theme you started on. The Theme list in
 **Settings → External theme file** points RecallStack at a JSON file of extra
 themes that are merged with the built-ins. The choice persists across restarts.
 One file can define multiple themes; any theme whose `id` collides with a
-built-in one is skipped. **Use sample themes** loads the bundled **Lupine** and
-**Osaka Jade** example without picking a file. The format matches
-`builtin-themes.json` — a `themes` array (or a bare array), each entry with
+built-in one is skipped. **Use theme pack** loads the bundled `theme-pack.json`
+(29 extra themes) without picking a file. The format matches `theme-pack.json`:
+a `themes` array (or a bare array), each entry with
 `id`, `name`, `group`, `mode` (`"light"` / `"dark"`), and a `variables` map of
 the required `--base` … `--pink` six-digit hex colors. `docs/themes.md` has the
 full schema.
@@ -736,9 +735,9 @@ keys are case-insensitive.
 | Shortcut | Action |
 |---|---|
 | `Ctrl+J` | Open or focus today's Daily Journal |
-| `Ctrl+L` | Toggle the Notes listing modal for the current folder |
-| `Ctrl+T` | Toggle the Task listing modal |
-| `Ctrl+W` | Toggle the Working Task listing modal |
+| `Ctrl+L` | Show the current folder's page and focus its filter |
+| `Ctrl+T` | Show the Tasks page (focuses its filter if already showing) |
+| `Ctrl+W` | Show the Working page (focuses its filter if already showing) |
 | `Ctrl+/` *(also `Ctrl+Shift+F` when no document is open)* | Focus the workspace search box |
 | `Ctrl+F` | Reopen buffered search results, or the quick search box |
 
@@ -1153,63 +1152,50 @@ Priority, start date, due date, and completion date are encoded in the task file
 Use a Working Task for an active task you want to keep separate from the main Tasks list.
 
 - In a task editor, click the **TASK** indicator to move the task into `tasks/working/`. It becomes **WORKING**; click that indicator to return it to `tasks/`.
-- Press **Ctrl + W** (or the colored Working Tasks button in Nav Row 1) for the **Working Task listing** modal — every working task, with a **← Task** button on each row to return it to `tasks/`.
+- Press **Ctrl + W** (or **Working** in the sidebar) for the **Working page** — every working task, with a **← Task** button on each row to return it to `tasks/`.
 - Create a Working Task from the **Ctrl + N** picker (choose *New Working Task*, or press `w`).
 - Completing a Working Task automatically returns it to the main Tasks list.
 - The Daily Journal control opens today’s journal entry at `dailylogs/YYYY/MM/`; a missing entry is created automatically and starts with the most recent journal content when available.
 - The Daily Journal is kept as the first pinned tab for the current date and cannot be moved or closed.
 - Journal filenames are derived from the daily-note date and are read-only in the editor. Journal Markdown content remains fully editable.
 
-Working Tasks remain editable and savable, but cannot be stamped, converted, copied, moved, archived, restored, or deleted until returned to the main Tasks list.
+Working Tasks remain editable and savable, but cannot be stamped, converted, moved, archived, restored, or deleted until returned to the main Tasks list.
 
-### Task Listing
+### Tasks Page
 
-Click the **Task listing** icon in Nav Row 1, or press **Ctrl+T**, to see tasks from the workspace-level `tasks/` folder in the listing modal. It is sectioned as **Tasks**, **Completed**, **In QA Review**, **Marked for Deployment**, **Deployed**, and **Backlog / Deferred**, with each row color-coded by priority. Use arrows or **J/K**, type the displayed one- or two-letter code, press **Enter** to open (or **Ctrl+Enter** to pin). The header **Sort** button toggles A–Z / Modified, and **Show archived** switches to `tasks/archived/`. Each row's trailing button is **→ Working** (Tasks section), **Archive** (status sections), or **Restore** (when showing archived). Press **Ctrl+N** to create a new task.
+Click **Tasks** in the sidebar, or press **Ctrl+T**, to see tasks from the shared `tasks/` folder on the Tasks page. It is sectioned as tasks, **Completed**, **In QA Review**, **Marked for Deployment**, **Deployed**, and **Backlog / Deferred**, with each row color-coded by priority. Type in the filter to narrow the list, toggle **Last modified / A–Z**, and use **Archived** to switch to `tasks/archived/`. Each row's trailing button is **→ Working** (plain tasks), **Archive** (status sections), or **Restore** (archived). **New task** in the header creates one.
 
 ---
 
 ## Themes
 
-Theme preference is saved **per workspace**. **31 built-in themes** ship in two groups,
-compiled into the app (`builtin-themes.json`). Every palette is fitted to RecallStack's
-fixed set of colour roles, and **no colour is reused for two different roles** in a
-theme — the background ladder is a strict light-to-dark ramp and the nine accents are
-all mutually distinct.
+Theme preference is saved **per workspace**. Two themes are built in: **Mocha Dark**
+*(default)* and **Mocha Light** ☀, based on the Catppuccin Mocha and Latte palettes.
 
-**Blazory** — Vapor *(default)*, Vapor Mist ☀, Superhero, Superhero Mist ☀, Minty ☀, Minty Fog.
+**Theme pack**: 29 more themes ship in `theme-pack.json`. Turn them on with
+**Settings → External theme file → Use theme pack**:
 
-**Omarchy** — ported from the themes in your Omarchy install (`/usr/share/omarchy/themes/`
-and `~/.config/omarchy/themes/`), keeping each theme's name:
+**Blazory**: Vapor, Vapor Mist ☀, Superhero, Superhero Mist ☀, Minty ☀, Minty Fog.
 
-| Theme | | Theme | |
-|---|---|---|---|
-| Catppuccin | dark | Ristretto | dark |
-| Catppuccin Latte ☀ | light | Osaka Jade | dark |
-| Tokyo Night | dark | Lupine ☀ | light |
-| Nord | dark | Matte Black | dark |
-| Gruvbox | dark | Miasma | dark |
-| Everforest | dark | Lumon | dark |
-| Kanagawa | dark | Hackerman | dark |
-| Rose Pine ☀ | light | Last Horizon | dark |
-| Flexoki Light ☀ | light | Retro 82 | dark |
-| Ethereal | dark | Solitude | dark |
-| Vantablack | dark | White ☀ | light |
-| Emerald Dream | dark | Supergirl | dark |
-| Wonder Woman | dark | | |
+**Omarchy**: Tokyo Night, Nord, Gruvbox, Everforest, Kanagawa, Rose Pine ☀,
+Flexoki Light ☀, Ethereal, Ristretto, Osaka Jade, Lupine ☀, Matte Black, Miasma,
+Lumon, Hackerman, Last Horizon, Retro 82, Solitude, Vantablack, White ☀,
+Emerald Dream, Supergirl, Wonder Woman.
 
-Deliberately monochrome sources (Vantablack, White, Solitude) keep their character but
-still get nine faint, distinguishable accent tints so priorities, links, and task states
-stay readable.
+Every palette uses **a distinct colour for each colour role**: the background ladder
+is a strict light-to-dark ramp and the nine accents are all mutually distinct.
+Monochrome sources (Vantablack, White, Solitude) still get nine faint accent tints
+so priorities, links and task states stay readable.
 
 ### Adding your own themes
 
-The built-in catalog can't be removed, but you can add themes on top of it two ways:
+Add themes on top of the built-ins in two ways:
 
-- **`theme.json`** — drop a JSON file beside the RecallStack executable (or at
-  `<workspace>/Apps/theme.json`). A small two-theme sample ships next to the
-  executable as a starting point. Ids that match a built-in are ignored.
-- **Settings → External theme file** — point RecallStack at any JSON file of extra
-  themes, or press **Use sample themes** to load the bundled Lupine + Osaka Jade example.
+- **`theme.json`**: put a JSON theme file beside the RecallStack executable (or at
+  `<workspace>/Apps/theme.json`). Copying `theme-pack.json` to `theme.json` loads
+  the whole pack automatically. Ids that match a built-in are ignored.
+- **Settings → External theme file**: point RecallStack at any JSON file of extra
+  themes, or press **Use theme pack**.
 
 ---
 

@@ -1,4 +1,3 @@
-import hljs from "highlight.js/lib/core";
 import { marked } from "marked";
 
 export interface RuntimeCapabilities {
@@ -11,7 +10,7 @@ declare global {
   interface Window {
     __depSources?: Record<string, string>;
     marked?: typeof marked;
-    hljs?: typeof hljs;
+    hljs?: unknown;
   }
 }
 
@@ -31,7 +30,10 @@ export function prepareRuntimeDependencies(): RuntimeCapabilities {
     mermaid: "local",
   };
   window.marked = marked;
-  window.hljs = hljs;
+  // Grammar-less placeholder: code blocks render plain until the first one
+  // with a language loads lib/highlight.full.min.js, whose global `hljs`
+  // replaces this. (The bundled highlight.js core had no languages either.)
+  window.hljs ??= { getLanguage: () => undefined, highlight: () => ({ value: "" }) };
   performance.mark("recallstack:typescript-bootstrap-ready");
   return capabilities;
 }

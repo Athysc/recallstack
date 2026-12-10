@@ -22,12 +22,27 @@
     --mauve:    #cba6f7;
     --pink:     #f5c2e7;
     --flamingo: #f2cdcd;
+    /* button/input accents — themes may override any of these */
+    --btn-save-bg: var(--green);   --btn-save-color: var(--crust);
+    --btn-cancel-bg: var(--red);   --btn-cancel-color: var(--crust);
+    --btn-new-bg: var(--mauve);    --btn-new-color: var(--crust);
+    --btn-glow-idle:  0 0 7px 1px color-mix(in srgb, var(--blue) 28%, transparent);
+    --btn-glow-hover: 0 0 14px 3px color-mix(in srgb, var(--blue) 50%, transparent);
+    --input-glow-idle:  0 0 5px 0 color-mix(in srgb, var(--blue) 20%, transparent);
+    --input-glow-focus: 0 0 10px 2px color-mix(in srgb, var(--blue) 40%, transparent);
     /* task card tints — recomputed by applyTheme() */
     --task-bg-high:    rgba(243,139,168,0.10); --task-bd-high:    rgba(243,139,168,0.28);
     --task-bg-normal:  rgba(137,180,250,0.07); --task-bd-normal:  rgba(137,180,250,0.18);
     --task-bg-low:     rgba(166,227,161,0.07); --task-bd-low:     rgba(166,227,161,0.18);
     --task-bg-blocked: rgba(127,132,156,0.12); --task-bd-blocked: rgba(127,132,156,0.30);
     --task-bg-onhold:  rgba(249,226,175,0.08); --task-bd-onhold:  rgba(249,226,175,0.22);
+  }
+  :root[data-theme-mode="light"] {
+    --btn-save-color: #fff; --btn-cancel-color: #fff; --btn-new-color: #fff;
+    --btn-glow-idle:  0 0 5px 1px color-mix(in srgb, var(--blue) 18%, transparent);
+    --btn-glow-hover: 0 0 10px 2px color-mix(in srgb, var(--blue) 32%, transparent);
+    --input-glow-idle:  0 0 3px 0 color-mix(in srgb, var(--blue) 12%, transparent);
+    --input-glow-focus: 0 0 7px 2px color-mix(in srgb, var(--blue) 28%, transparent);
   }
 
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }

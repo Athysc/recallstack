@@ -62,31 +62,53 @@ export interface OutputRenderActions {
   openOther(file: OutputFile): void;
 }
 
+export interface OutputRenderOptions {
+  /** Group into file-type sections (off = one list, the default). */
+  grouped: boolean;
+  /** Sub-folder of the listed folder ("" = its root); labels are shown relative to it. */
+  basePrefix: string;
+}
+
+/** Files at or below `basePrefix` (a folder path inside the Outputs folder). */
+export function filesUnder(files: OutputFile[], basePrefix: string): OutputFile[] {
+  return basePrefix ? files.filter(file => file.subPath.startsWith(basePrefix + "/")) : files;
+}
+
 export function renderOutputFiles(
   container: HTMLElement,
   files: OutputFile[],
   mode: FileSortMode,
   escape: (value: string) => string,
   actions: OutputRenderActions,
-  markdownOnly = false,
+  options: OutputRenderOptions,
 ): void {
   container.replaceChildren();
-  const grouped = groupOutputFiles(files, mode);
-  FILE_TYPE_GROUPS.forEach(group => {
-    if (markdownOnly && !EDITABLE_GROUPS.has(group.key)) return;
-    const entries = grouped.get(group.key)!;
-    if (!entries.length) return;
+  const sections: Array<{ label: string | null; icon: string; entries: OutputFile[] }> = [];
+  if (options.grouped) {
+    const grouped = groupOutputFiles(files, mode);
+    for (const group of FILE_TYPE_GROUPS) {
+      const entries = grouped.get(group.key)!;
+      if (entries.length) sections.push({ label: group.label, icon: group.icon, entries });
+    }
+  } else if (files.length) {
+    sections.push({ label: null, icon: "", entries: sortFiles(files, mode) });
+  }
+  const strip = options.basePrefix ? options.basePrefix.length + 1 : 0;
+  for (const { label, icon: groupIcon, entries } of sections) {
     const section = document.createElement("div");
     section.className = "inbox-section";
-    const header = document.createElement("div");
-    header.className = "inbox-section-header";
-    header.innerHTML = `<span class="inbox-section-title">${group.icon} ${escape(group.label)}</span><span class="inbox-section-count">${entries.length} file${entries.length !== 1 ? "s" : ""}</span>`;
-    section.appendChild(header);
-    entries.forEach(file => {
+    if (label) {
+      const header = document.createElement("div");
+      header.className = "inbox-section-header";
+      header.innerHTML = `<span class="inbox-section-title">${groupIcon} ${escape(label)}</span><span class="inbox-section-count">${entries.length} file${entries.length !== 1 ? "s" : ""}</span>`;
+      section.appendChild(header);
+    }
+    for (const file of entries) {
+      const group = inboxFileGroup(file.name);
       const markdown = EDITABLE_GROUPS.has(group.key);
       const extension = `.${fileExt(file.name)}`;
       const displayName = markdown ? stripDocumentExtension(file.name) : file.name.slice(0, -extension.length) || file.name;
-      const folder = file.subPath.split("/").slice(0, -1).join("/");
+      const folder = file.subPath.slice(strip).split("/").slice(0, -1).join("/");
       const card = document.createElement("div");
       card.className = "file-card";
       if (!markdown) {
@@ -94,13 +116,13 @@ export function renderOutputFiles(
         card.tabIndex = 0;
         card.title = "Click to save a copy to Downloads";
       }
-      const icon = document.createElement("span");
-      icon.className = "file-icon";
-      icon.textContent = group.icon;
+      const iconEl = document.createElement("span");
+      iconEl.className = "file-icon";
+      iconEl.textContent = group.icon;
       const name = document.createElement("span");
       name.className = "file-name";
       name.textContent = displayName;
-      card.append(icon, name);
+      card.append(iconEl, name);
       if (folder) {
         const subpath = document.createElement("span");
         subpath.className = "outputs-subpath";
@@ -123,7 +145,7 @@ export function renderOutputFiles(
         });
       }
       section.appendChild(card);
-    });
+    }
     container.appendChild(section);
-  });
+  }
 }

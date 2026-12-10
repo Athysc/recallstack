@@ -37,6 +37,7 @@ interface RecallStackNativeBridge {
   chooseExternalMarkdownFiles(): Promise<string[]>;
   externalStat(path: string): Promise<{ name: string; size: number; modifiedAt: number }>;
   externalReadText(path: string): Promise<string>;
+  externalReveal(path: string): Promise<void>;
   externalRead(path: string): Promise<number[]>;
   externalWriteText(path: string, text: string): Promise<void>;
   externalRename(from: string, to: string): Promise<void>;

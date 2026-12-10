@@ -23,61 +23,61 @@
 
 <!-- App (hidden until workspace loaded) -->
 <div id="app" class="hidden">
-  <header id="app-header">
-    <div class="app-bar">
-      <button class="btn-icon app-title-edit-btn" id="btn-edit-title" title="Edit title">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-      </button>
+  <aside id="sidebar" class="v3 sidebar" aria-label="Navigation">
+    <div class="sb-brand">
       <span class="app-title" id="app-title">RecallStack</span>
-      <button class="btn-icon" id="btn-refresh-workspace" title="Refresh workspace folders and files" aria-label="Refresh workspace folders and files">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6v5h-5"/><path d="M4 18v-5h5"/><path d="M6.1 9a7 7 0 0 1 11.5-2.6L20 11M4 13l2.4 4.6A7 7 0 0 0 17.9 15"/></svg>
-      </button>
-      <button class="btn-icon hidden" id="btn-outputs-top" title="Outputs" aria-label="Outputs">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6l2 3h8v13H4z"/><path d="M8 12h8" stroke="var(--blue)"/><path d="M8 16h5" stroke="var(--green)"/></svg>
-      </button>
-      <button class="nav-return-tab-btn nav-journal-btn--vivid appbar-tasks-btn" id="btn-return-to-tab" type="button" title="Daily Journal" aria-label="Daily Journal">
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2.25" fill="var(--surface1)"/><rect x="3" y="4" width="18" height="17" rx="2.25"/><path d="M3 9h18" stroke="var(--peach)"/><path d="M8 2.5v3M16 2.5v3" stroke="var(--red)"/><path d="m9 14 2 2 4-4" stroke="var(--green)"/></svg>
-      </button>
-      <button class="nav-task-listing-btn nav-icon-task-btn appbar-tasks-btn" id="btn-task-listing" type="button" title="Task listing" aria-label="Task listing">
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 8h6M9 13h6M9 18h4"/><path d="m6.5 8 1 1 2-2" stroke="var(--green)"/><path d="m6.5 13 1 1 2-2" stroke="var(--yellow)"/></svg>
-      </button>
-      <button class="nav-working-tasks-btn nav-icon-task-btn appbar-tasks-btn" id="btn-working-tasks" type="button" title="Working Task listing" aria-label="Working Task listing">
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16v13H4z" fill="var(--surface1)"/><path d="M4 7h16v13H4z"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2" stroke="var(--peach)"/><circle cx="12" cy="13" r="2.4" fill="var(--green)" stroke="none"/><path d="M4 12h5m6 0h5" stroke="var(--yellow)"/></svg>
-      </button>
-      <div class="workspace-switcher" id="workspace-switcher"></div>
-      <button class="btn-icon" id="btn-calendar" title="Calendar">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-          <line x1="16" y1="2" x2="16" y2="6"/>
-          <line x1="8" y1="2" x2="8" y2="6"/>
-          <line x1="3" y1="10" x2="21" y2="10"/>
-        </svg>
-      </button>
-      <div class="search-wrap">
-        <button class="btn-icon" id="btn-search-clear" title="Clear search">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-        <input id="search-input" type="text" placeholder="Search notes or use filters…" title="Filters: tag: folder: is:task is:working status: priority: due:today due:overdue created: modified: linksto: linkedfrom:" spellcheck="false" autocomplete="off" />
-        <button class="btn-icon" id="btn-search" title="Search">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        </button>
-        <button class="btn-icon" id="btn-open-import" title="Open / Import Files" aria-label="Open or import Markdown files from outside the workspace">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><line x1="12" y1="12" x2="12" y2="18"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
-        </button>
-        <button class="btn-icon" id="btn-settings" title="Display and navigation settings" aria-label="Open display and navigation settings">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="var(--appbar-bg, var(--mantle))"/><circle cx="15" cy="12" r="2" fill="var(--appbar-bg, var(--mantle))"/><circle cx="11" cy="18" r="2" fill="var(--appbar-bg, var(--mantle))"/></svg>
-        </button>
-        <button class="btn-icon" id="btn-safety-tools" title="Safety and workspace tools" aria-label="Safety and workspace tools">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 20 6v6c0 5-3.4 8-8 9-4.6-1-8-4-8-9V6z"/><path d="m9 12 2 2 4-5"/></svg>
-        </button>
-      </div>
+      <button class="ui-icon-btn sm sb-brand-act" id="btn-edit-title" title="Edit title" aria-label="Edit title"><i data-icon="pen"></i></button>
+      <span class="sb-grow"></span>
+      <button class="ui-icon-btn sm" id="btn-refresh-workspace" title="Refresh workspace folders and files" aria-label="Refresh workspace folders and files"><i data-icon="refresh"></i></button>
+      <button class="ui-icon-btn sm" id="btn-sidebar-collapse" title="Collapse sidebar (Ctrl+\)" aria-label="Collapse sidebar" aria-pressed="false"><i data-icon="sidebar"></i></button>
     </div>
-    <nav class="nav-row" id="nav-row-1"></nav>
-    <nav class="nav-row hidden" id="nav-row-2"></nav>
-  </header>
+    <button class="sb-ws" id="sb-workspace" type="button" aria-haspopup="menu" title="Switch workspace">
+      <span class="sb-ws-mark" id="sb-ws-mark" aria-hidden="true">W</span>
+      <span class="sb-ws-name" id="sb-ws-name">Workspace</span>
+      <i data-icon="chevUD"></i>
+    </button>
+    <div class="sb-search search-wrap">
+      <button class="sb-search-icon" id="btn-search" title="Search" aria-label="Search"><i data-icon="search"></i></button>
+      <input id="search-input" type="text" placeholder="Search…" title="Filters: tag: folder: is:task is:working status: priority: due:today due:overdue created: modified: linksto: linkedfrom:" spellcheck="false" autocomplete="off" />
+      <button class="sb-search-clear" id="btn-search-clear" title="Clear search" aria-label="Clear search"><i data-icon="x"></i></button>
+      <button class="ui-icon-btn sb-new" id="sb-new" title="New note (Ctrl+N)" aria-label="New note"><i data-icon="plus"></i></button>
+    </div>
+    <div class="sb-scroll">
+      <nav class="sb-nav" aria-label="Views">
+        <button class="sb-item" id="btn-return-to-tab" type="button" title="Daily Journal" aria-label="Daily Journal"><i data-icon="journal"></i><span class="sb-label">Today</span><kbd class="sb-kbd">Ctrl J</kbd></button>
+        <button class="sb-item" id="btn-working-tasks" type="button" title="Working tasks" aria-label="Working tasks"><i data-icon="working"></i><span class="sb-label">Working</span><kbd class="sb-kbd">Ctrl W</kbd></button>
+        <button class="sb-item" id="btn-task-listing" type="button" title="Tasks" aria-label="Tasks"><i data-icon="tasks"></i><span class="sb-label">Tasks</span><kbd class="sb-kbd">Ctrl T</kbd></button>
+        <button class="sb-item" id="btn-calendar" type="button" title="Calendar" aria-label="Calendar"><i data-icon="calendar"></i><span class="sb-label">Calendar</span></button>
+        <button class="sb-item hidden" id="btn-outputs-top" type="button" title="Outputs" aria-label="Outputs"><i data-icon="outputs"></i><span class="sb-label">Outputs</span></button>
+        <div class="sb-subtree hidden" id="sb-outputs-tree" role="tree" aria-label="Outputs folders"></div>
+      </nav>
+      <section class="sb-section" id="sb-pinned" aria-label="Starred documents">
+        <div class="sb-section-head"><span class="ui-section-label" id="sb-pinned-label">Starred</span></div>
+        <div class="sb-list" id="sb-pinned-list" role="list" aria-labelledby="sb-pinned-label"></div>
+      </section>
+      <section class="sb-section" id="sb-folders" aria-label="Folders">
+        <div class="sb-section-head">
+          <span class="ui-section-label" id="sb-folders-label">Folders</span>
+          <button class="ui-icon-btn sm" id="sb-new-folder" title="New top-level folder" aria-label="New top-level folder"><i data-icon="folderPlus"></i></button>
+        </div>
+        <div class="sb-tree" id="sb-tree" role="tree" aria-labelledby="sb-folders-label"></div>
+      </section>
+      <section class="sb-section hidden" id="sb-recent" aria-label="Recent documents">
+        <div class="sb-section-head"><span class="ui-section-label" id="sb-recent-label">Recent</span></div>
+        <div class="sb-list" id="sb-recent-list" role="list" aria-labelledby="sb-recent-label"></div>
+      </section>
+    </div>
+    <div class="sb-foot">
+      <button class="ui-icon-btn" id="btn-settings" title="Settings" aria-label="Open settings"><i data-icon="settings"></i></button>
+      <button class="ui-icon-btn" id="sb-theme" title="Theme (Ctrl+Shift+T)" aria-label="Choose theme"><i data-icon="moon"></i></button>
+      <button class="ui-icon-btn" id="btn-open-import" title="Open / Import Files" aria-label="Open or import Markdown files from outside the workspace"><i data-icon="file"></i></button>
+      <button class="ui-icon-btn" id="btn-safety-tools" title="Safety and workspace tools" aria-label="Safety and workspace tools"><i data-icon="layers"></i></button>
+      <button class="ui-icon-btn" id="sb-shortcuts" title="Command palette (Ctrl+K)" aria-label="Command palette"><i data-icon="command"></i></button>
+    </div>
+  </aside>
   <main>
     <!-- Open-file tabs: outside #editor-view so they stay visible on list/search/calendar views -->
-    <div id="tab-strip" class="tab-strip hidden" role="tablist" aria-label="Open files"></div>
+    <div id="tab-strip" class="tab-strip wrap" role="tablist" aria-label="Open files"></div>
     <!-- File list -->
     <div id="file-list-view">
       <div class="list-header">
@@ -85,9 +85,7 @@
           <span class="list-heading" id="list-heading">Files</span>
         </div>
         <div class="list-actions">
-          <button class="btn-icon sort-btn hidden" id="btn-outputs-md-only" aria-pressed="false" title="Showing all files — click to show Markdown only">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
-          </button>
+          <button class="btn-icon sort-btn hidden" id="btn-outputs-group" aria-pressed="false" title="Group by file type"><i data-icon="layers"></i></button>
           <button class="btn-icon sort-btn" id="btn-sort-mtime" title="Sort by last modified">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
           </button>
@@ -95,11 +93,10 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="11" y2="6"/><line x1="4" y1="12" x2="11" y2="12"/><line x1="4" y1="18" x2="13" y2="18"/><polyline points="15 9 18 6 21 9"/><line x1="18" y1="6" x2="18" y2="18"/></svg>
           </button>
           <button class="btn btn-primary" id="btn-new">+ New</button>
-          <button class="btn btn-ghost hidden" id="btn-view-journal">View Jrnl Note</button>
         </div>
       </div>
-      <div class="task-count-bar hidden" id="task-count-bar"></div>
       <div class="file-grid" id="file-grid"></div>
+      <div class="v3 folder-page" id="folder-page"></div>
     </div>
     <!-- Search results -->
     <div id="search-view" class="hidden">
@@ -111,6 +108,13 @@
     <!-- Editor -->
     <div id="editor-view" class="hidden">
       <div class="editor-toolbar" id="editor-toolbar">
+        <button class="btn-icon toolbar-pin hidden" id="btn-pin-doc" title="Star (show in sidebar)" aria-label="Star document" aria-pressed="false"><i data-icon="star"></i></button>
+        <button class="btn-icon toolbar-accent-reveal hidden" id="btn-reveal-file" title="Open containing folder in file manager" aria-label="Open the folder of this file in the file manager">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1"/>
+            <path d="M3 7v11a2 2 0 0 0 2 2h12.5a2 2 0 0 0 1.9-1.4L21.8 12a1.5 1.5 0 0 0-1.4-2H8.6a2 2 0 0 0-1.9 1.4L4 19"/>
+          </svg>
+        </button>
         <button class="btn-icon toolbar-accent-copy-md" id="btn-copy-md" title="Copy markdown to clipboard">
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
@@ -149,7 +153,7 @@
             <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
           </svg>
         </button>
-        <button class="btn-icon make-copy toolbar-accent-copy-file hidden" id="btn-make-copy" title="Make Copy — save then duplicate this file">
+        <button class="btn-icon make-copy toolbar-accent-copy-file hidden" id="btn-make-copy" title="Duplicate — save, then copy this file as “name (2)”, “name (3)”…">
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
             <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
@@ -289,26 +293,30 @@
       <div class="cal-task-panel hidden" id="cal-task-panel"></div>
     </div>
   </main>
-  <footer id="dep-status-bar" aria-label="JavaScript library status">
-    <span class="dep-status-label">Libraries</span>
-    <div class="dep-status-list" id="dep-status-list"></div>
-    <div class="dep-status-error-line" id="dep-status-error-line" title=""></div>
+  <footer id="statusbar" class="v3 statusbar" aria-label="Status">
+    <span class="st-item" id="st-location"></span>
+    <span class="sb-grow"></span>
+    <div id="dep-status-bar" class="st-deps" aria-label="JavaScript library status">
+      <div class="dep-status-list" id="dep-status-list"></div>
+      <div class="dep-status-error-line" id="dep-status-error-line" title=""></div>
+    </div>
     <div class="content-zoom-control">
-      <label for="content-zoom-select">Editor/Preview zoom</label>
+      <label for="content-zoom-select" class="sr-only">Editor/Preview zoom</label>
       <select id="content-zoom-select" aria-label="Editor and preview content zoom">
-        <option value="0">Default (100%)</option>
-        <option value="10">+10% (110%)</option>
-        <option value="20">+20% (120%)</option>
-        <option value="30">+30% (130%)</option>
-        <option value="40">+40% (140%)</option>
-        <option value="50">+50% (150%)</option>
-        <option value="60">+60% (160%)</option>
-        <option value="70">+70% (170%)</option>
-        <option value="80">+80% (180%)</option>
-        <option value="90">+90% (190%)</option>
-        <option value="100">+100% (200%)</option>
+        <option value="0">100%</option>
+        <option value="10">110%</option>
+        <option value="20">120%</option>
+        <option value="30">130%</option>
+        <option value="40">140%</option>
+        <option value="50">150%</option>
+        <option value="60">160%</option>
+        <option value="70">170%</option>
+        <option value="80">180%</option>
+        <option value="90">190%</option>
+        <option value="100">200%</option>
       </select>
     </div>
+    <button class="st-item st-palette" id="st-palette" type="button" title="Command palette"><kbd>Ctrl</kbd><kbd>K</kbd></button>
   </footer>
 </div>
 
@@ -327,17 +335,13 @@
     <div class="settings-content">
       <div class="settings-left">
       <div class="settings-grid">
-      <button class="btn-icon settings-tile nav-mode-btn" id="btn-nav1-mode" title="Folder nav: toggle buttons ↔ dropdown">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="8" height="10" rx="2"/><rect x="14" y="7" width="8" height="10" rx="2"/><line x1="2" y1="4" x2="22" y2="4"/></svg>
-        <span class="settings-tile-title">Folder Navigation</span><span class="settings-tile-description">Buttons or dropdown menu</span>
-      </button>
-      <button class="btn-icon settings-tile nav-mode-btn" id="btn-nav2-mode" title="Subfolder nav: toggle buttons ↔ dropdown">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="8" height="8" rx="2"/><rect x="14" y="3" width="8" height="8" rx="2"/><rect x="6" y="15" width="12" height="6" rx="2"/></svg>
-        <span class="settings-tile-title">Subfolder Navigation</span><span class="settings-tile-description">Buttons or dropdown menu</span>
-      </button>
       <button class="btn-icon settings-tile" id="btn-word-wrap" title="Word Wrapping: Off">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 10 21 10"/><path d="M3 10h11a4 4 0 0 1 0 8h-1"/><polyline points="13 15 10 18 13 21"/></svg>
         <span class="settings-tile-title">Word Wrapping</span><span class="settings-tile-description">Wrap long editor lines</span>
+      </button>
+      <button class="btn-icon settings-tile" id="btn-tab-bar-mode" title="Tab bar: wrap onto more rows" aria-pressed="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7" height="5" rx="1"/><rect x="12" y="4" width="9" height="5" rx="1"/><rect x="3" y="12" width="9" height="5" rx="1"/></svg>
+        <span class="settings-tile-title">Tab Bar</span><span class="settings-tile-description" id="tab-bar-mode-desc">Wrap onto more rows</span>
       </button>
       <button class="btn-icon settings-tile" id="btn-cursor-pos" title="Load Position: First Line">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="20" y2="4"/><line x1="12" y1="4" x2="12" y2="17"/><polyline points="7 9 12 4 17 9"/></svg>
@@ -353,6 +357,13 @@
         <span class="settings-tile-title">Show Non-Markdown Files</span><span class="settings-tile-description">SQL, JSON, scripts &amp; config in listings</span>
       </button>
       </div>
+      <section class="settings-output-panel settings-path-panel" aria-labelledby="settings-recent-count-title">
+        <label id="settings-recent-count-title" for="settings-recent-count">Recent documents in the sidebar</label>
+        <div class="settings-path-row">
+          <input id="settings-recent-count" class="modal-input settings-number" type="number" min="0" max="20" step="1" value="5" />
+        </div>
+        <p class="settings-help-text">How many recently opened documents the sidebar's <strong>Recent</strong> section shows: 0 to 20 (default 5; 0 hides it).</p>
+      </section>
       <section class="settings-output-panel settings-path-panel" aria-labelledby="settings-document-extensions-title">
         <label id="settings-document-extensions-title" for="settings-document-extensions">Non-markdown file extensions</label>
         <div class="settings-path-row">
@@ -384,10 +395,10 @@
         <div class="settings-path-row">
           <input id="settings-external-theme-path" class="modal-input" type="text" value="" placeholder="Not set" spellcheck="false" autocomplete="off" readonly />
           <button class="btn btn-primary" id="btn-browse-external-theme" type="button" title="Choose a JSON theme file">Browse…</button>
-          <button class="btn btn-ghost" id="btn-use-sample-themes" type="button" title="Load the bundled Lupine and Osaka Jade sample themes">Use sample themes</button>
+          <button class="btn btn-ghost" id="btn-use-sample-themes" type="button" title="Load the bundled pack of extra themes (Tokyo Night, Nord, Gruvbox, Rosé Pine…)">Use theme pack</button>
           <button class="btn btn-ghost" id="btn-clear-external-theme" type="button" title="Stop using an external theme file">Clear</button>
         </div>
-        <p class="settings-help-text">A JSON file of extra themes, merged with the built-ins and remembered across restarts. Multiple themes per file are supported.</p>
+        <p class="settings-help-text">RecallStack ships Mocha Dark and Mocha Light. Add more with a JSON theme file, or turn on the bundled theme pack. Remembered across restarts.</p>
       </section>
       <section class="settings-output-panel settings-path-panel" aria-labelledby="settings-system-folder-title">
         <label id="settings-system-folder-title" for="settings-system-folder-path">System folder</label>
@@ -404,7 +415,7 @@
           <span class="settings-theme-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18c-2.5-2.2-2.5-15.8 0-18Z"/></svg></span>
           <div><label id="settings-theme-title" for="theme-select">Theme</label><span>Choose the app colors</span></div>
         </div>
-        <select id="theme-select" class="settings-theme-list" size="10" title="Switch theme" aria-label="Theme"><option value="catppuccin">Catppuccin</option></select>
+        <select id="theme-select" class="settings-theme-list" size="10" title="Switch theme" aria-label="Theme"><option value="catppuccin">Mocha Dark</option></select>
       </section>
     </div>
   </div>

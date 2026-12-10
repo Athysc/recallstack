@@ -1,4 +1,6 @@
 @import "./tokens.css";
+@import "./v3/tokens.css";
+@import "./v3/primitives.css";
 @import "./shell.css";
 @import "./files.css";
 @import "./editor.css";
@@ -11,3 +13,5 @@
 @import "./utilities.css";
 @import "./watcher.css";
 @import "./enhancements.css";
+@import "./v3/shell.css";
+@import "./v3/folder.css";

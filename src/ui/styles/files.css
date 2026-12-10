@@ -45,18 +45,9 @@
   .file-icon { font-size: 15px; flex-shrink: 0; }
   .file-name { flex: 1; color: var(--text); font-size: 13.5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .file-meta { color: var(--overlay0); font-size: 11px; font-family: monospace; white-space: nowrap; min-width: 130px; text-align: right; }
-  .file-ext  { color: var(--overlay0); font-size: 11px; font-family: monospace; white-space: nowrap; }
+  .file-ext  { color: var(--blue); background: color-mix(in srgb, var(--blue) 15%, transparent); border-radius: 4px; padding: 1px 6px; font-size: 11px; font-weight: 700; font-family: monospace; white-space: nowrap; }
 
   .list-actions { display: flex; align-items: center; gap: 6px; }
-
-  .task-count-bar { display: flex; flex-shrink: 0; gap: 2px; height: 14px; margin: 0 0 12px; border-radius: 3px; overflow: hidden; }
-  .task-count-bar .tcb-segment { flex: 0 0 auto; min-width: 2px; border-radius: 1px; }
-  .tcb-rest       { background: var(--overlay1); }
-  .tcb-completed  { background: var(--mauve); }
-  .tcb-qa         { background: var(--yellow); }
-  .tcb-deployment { background: var(--peach); }
-  .tcb-deployed   { background: var(--green); }
-  .tcb-backlog    { background: var(--overlay0); }
 
   .sort-btn { padding: 5px 7px; color: var(--overlay1); }
   .sort-btn.active { color: var(--mauve); background: var(--surface0); }
@@ -113,6 +104,7 @@
   /* Muted, theme-derived accents for editor toolbar icon actions. */
   .editor-toolbar .toolbar-accent-new-file { color: color-mix(in srgb, var(--mauve) 62%, var(--overlay1)); }
   .editor-toolbar .toolbar-accent-presentation { color: color-mix(in srgb, var(--lavender) 62%, var(--overlay1)); }
+  .editor-toolbar .toolbar-accent-reveal { color: color-mix(in srgb, var(--yellow) 62%, var(--overlay1)); }
   .editor-toolbar .toolbar-accent-copy-md { color: color-mix(in srgb, var(--sapphire) 62%, var(--overlay1)); }
   .editor-toolbar .toolbar-accent-copy-html { color: color-mix(in srgb, var(--blue) 62%, var(--overlay1)); }
   .editor-toolbar .toolbar-accent-copy-path { color: color-mix(in srgb, var(--lavender) 62%, var(--overlay1)); }

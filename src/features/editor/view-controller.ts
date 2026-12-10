@@ -7,7 +7,6 @@ export interface EditorViewElements {
   search: HTMLElement;
   editor: HTMLElement;
   calendar: HTMLElement;
-  taskCountBar: HTMLElement;
 }
 
 export function renderAppView(elements: EditorViewElements, view: AppView): void {
@@ -17,6 +16,4 @@ export function renderAppView(elements: EditorViewElements, view: AppView): void
   elements.search.classList.toggle("hidden", view !== "search");
   elements.editor.classList.toggle("hidden", view !== "editor");
   elements.calendar.classList.toggle("hidden", view !== "calendar");
-  elements.taskCountBar.classList.add("hidden");
-  elements.taskCountBar.replaceChildren();
 }

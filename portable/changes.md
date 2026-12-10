@@ -2,6 +2,74 @@
 
 ---
 
+## 2026-12-09 (v3, in progress)
+
+### Two built-in themes, extras in a theme pack
+
+RecallStack now has two built-in themes, **Mocha Dark** (default) and
+**Mocha Light**, compiled into the app, so no theme catalog is loaded at startup.
+The other 29 themes moved to `theme-pack.json`. Turn them on with **Settings →
+External theme file → Use theme pack**, or copy the file to `theme.json` beside
+the executable. A saved theme that is no longer available falls back to Mocha
+Light or Mocha Dark, matching its mode.
+
+### Starred documents and Recent
+
+The sidebar has a **Starred** section above Folders for documents you use all the
+time (star them with the toolbar ★ button, a folder row's star or the command
+palette); it is separate from pinning a tab open. A **Recent**
+section lists the last documents opened in the workspace: five by default,
+up to 20 via **Settings → Recent documents in the sidebar** (0 hides it).
+
+### Tasks and Working are pages, not popups
+
+**Tasks** (Ctrl+T) and **Working** (Ctrl+W) now open in the main area with the
+same layout as folders: filter, sort, Archived toggle, list or cards. Tasks are
+grouped by status and colored by priority, and each row keeps its **→ Working**,
+**← Task**, **Archive** or **Restore** button. Working now sits above Tasks in
+the sidebar.
+
+### Tab bar wraps; clearer status bar
+
+- The tab bar now wraps onto extra rows instead of scrolling; **Settings →
+  Tab Bar** switches back to a single scrolling row.
+- The status bar is taller so the zoom control is no longer clipped, and each
+  library dot is labelled (Markdown, Syntax, Syntax+, Mermaid, SQLite).
+- Duplicates always take the next number after the highest existing copy
+  (`abc (7).md` → `abc (8).md`), never reusing a gap.
+
+### Duplicate any open file
+
+The Copy button (and **Duplicate File** in the command palette) now works for
+every file you can open: notes, tasks, working tasks, journals, Outputs files and
+desktop temporary files. The copy is saved beside the original as `abc (2).md`,
+`abc (3).md`, … and opens in its own tab.
+
+### Search results in their own tab
+
+Search results now open in a **Search Results (N)** tab at the start of the tab strip. Each
+result opens in its own tab (or switches to it if already open), so you can go
+back to the Search tab and work through several results. Ctrl+click opens a
+result without leaving the results.
+
+### Faster folders and new notes
+
+- Clicking a top-level folder opens its first subfolder, like Outputs.
+- **New note** on a folder page creates the note immediately (named with
+  today's date, title selected for typing) instead of opening the
+  Note / Task / Working Task picker. Ctrl+N still opens the picker.
+- The whole sidebar scrolls together, so a long Outputs tree no longer
+  pushes Folders off screen.
+- File extensions in the Outputs and inbox lists are a bright, theme-colored
+  chip.
+
+### Outputs folders
+
+The sidebar shows Outputs folders up to three levels deep. Selecting a folder
+always lists every file beneath it; files deeper than the selected folder show
+their sub-folder path. The old Show All Files button is gone; in its place a
+**Group by file type** toggle (off by default).
+
 ## 2026-12-04
 
 ### macOS builds discontinued

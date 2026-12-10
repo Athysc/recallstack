@@ -1,6 +1,8 @@
 import type { ThemeCatalog, ThemeDefinition } from "./catalog";
 
-export const FALLBACK_THEME_VARIABLES = Object.freeze({
+// The two built-in themes, compiled in (no startup fetch). Every other theme
+// lives in the optional theme pack (theme-pack.json), loaded from Settings.
+export const MOCHA_DARK = Object.freeze({
   "--base": "#1e1e2e", "--mantle": "#181825", "--crust": "#11111b",
   "--surface0": "#313244", "--surface1": "#45475a", "--surface2": "#585b70",
   "--overlay0": "#6c7086", "--overlay1": "#7f849c",
@@ -10,17 +12,29 @@ export const FALLBACK_THEME_VARIABLES = Object.freeze({
   "--peach": "#fab387", "--red": "#f38ba8", "--mauve": "#cba6f7", "--pink": "#f5c2e7",
 });
 
-export const FALLBACK_THEME_CATALOG: ThemeCatalog = {
+export const MOCHA_LIGHT = Object.freeze({
+  "--base": "#eff1f5", "--mantle": "#e6e9ef", "--crust": "#dce0e8",
+  "--surface0": "#ccd0da", "--surface1": "#bcc0cc", "--surface2": "#acb0be",
+  "--overlay0": "#9ca0b0", "--overlay1": "#8c8fa1",
+  "--subtext0": "#6c6f85", "--subtext1": "#5c5f77",
+  "--text": "#4c4f69", "--lavender": "#7287fd", "--blue": "#1e66f5",
+  "--sapphire": "#209fb5", "--green": "#40a02b", "--yellow": "#df8e1d",
+  "--peach": "#fe640b", "--red": "#d20f39", "--mauve": "#8839ef", "--pink": "#ea76cb",
+});
+
+// Ids kept from v2 ("catppuccin" / "catppuccin-latte") so saved choices carry over.
+export const BUILTIN_THEME_CATALOG: ThemeCatalog = {
   version: 1,
   defaultTheme: "catppuccin",
-  themes: [{
-    id: "catppuccin",
-    name: "Catppuccin",
-    group: "Classics",
-    mode: "dark",
-    variables: FALLBACK_THEME_VARIABLES,
-  }],
+  themes: [
+    { id: "catppuccin", name: "Mocha Dark", group: "RecallStack", mode: "dark", variables: MOCHA_DARK },
+    { id: "catppuccin-latte", name: "Mocha Light", group: "RecallStack", mode: "light", variables: MOCHA_LIGHT },
+  ],
 };
+
+// v2 built-in light themes now in the theme pack: a saved choice of one of
+// these falls back to Mocha Light (not Dark) until the pack is enabled.
+export const LEGACY_LIGHT_THEME_IDS: ReadonlySet<string> = new Set(["vapor-mist", "superhero-mist", "minty", "rose-pine", "flexoki-light", "lupine", "white"]);
 
 export interface ThemeRuntimeState {
   defaultTheme: string;
@@ -125,6 +139,7 @@ export function applyThemeVariables(
 
   const isLight = mode === "light";
   root.style.colorScheme = mode;
+  root.dataset.themeMode = mode;
   const color = (name: string, fallback: string) => variables[name] || fallback;
   const red = color("--red", "#f38ba8");
   const blue = color("--blue", "#89b4fa");

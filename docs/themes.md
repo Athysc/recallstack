@@ -3,36 +3,26 @@
 RecallStack builds its theme list from up to three layers. The first layer that
 claims a given theme `id` wins.
 
-1. **Built-in catalog** — `builtin-themes.json`, compiled into the app. This is
-   the shipped set (the **Blazory** and **Omarchy** groups). It always loads and
-   cannot be replaced by a file in a workspace.
-2. **`theme.json` overlay** — optional user additions, merged on top of the
-   built-ins. RecallStack looks for `theme.json` beside the executable, then
-   `<workspace>/Apps/theme.json`, then the bundled copy-me sample. Themes whose
-   `id` collides with a built-in are ignored. The portable archive ships a small
-   two-theme `theme.json` next to the executable so the format is easy to copy.
-3. **External theme file** — a JSON file chosen in **Settings → External theme
-   file**, merged last. See `external-themes.sample.json` and the **Use sample
-   themes** button.
+1. **Built-in themes**: **Mocha Dark** (`catppuccin`, the default) and **Mocha
+   Light** (`catppuccin-latte`), Catppuccin Mocha/Latte palettes compiled into the
+   app (`src/features/themes/runtime.ts`). Nothing is fetched at startup.
+2. **`theme.json` overlay**: optional additions read from `theme.json` beside the
+   executable, then `<workspace>/Apps/theme.json`. Ids that collide with a
+   built-in are ignored.
+3. **External theme file**: a JSON file chosen in **Settings → External theme
+   file**, merged last. **Use theme pack** loads the bundled `theme-pack.json`
+   (29 extra themes: Tokyo Night, Nord, Gruvbox, Rosé Pine, Osaka Jade, Vapor…).
 
-Restart RecallStack after editing any of these. If `builtin-themes.json` cannot
-be read, RecallStack falls back to a single embedded Catppuccin palette so
-startup is never blocked. RecallStack never rewrites any of these files.
+The portable archives ship `theme-pack.json` beside the executable. To load it
+automatically on every machine, copy or rename it to `theme.json` there.
+
+A saved theme that is no longer available falls back to Mocha Light if it was a
+light theme in v2, otherwise Mocha Dark. RecallStack never rewrites these files.
 
 ## File Format
 
-`builtin-themes.json`, and a full `theme.json`, use this structure:
-
-```json
-{
-  "version": 1,
-  "defaultTheme": "vapor",
-  "themes": []
-}
-```
-
-A `theme.json` overlay or an external theme file may instead be a bare array of
-theme entries, or `{ "themes": [ ... ] }` with no `defaultTheme`.
+A theme file is either a bare array of theme entries or `{ "version": 1, "themes": [ ... ] }`
+(see `theme-pack.json`).
 
 Each theme has selector metadata and a CSS-variable palette:
 
@@ -74,9 +64,10 @@ Each theme has selector metadata and a CSS-variable palette:
 - `group` creates or selects a theme-selector group.
 - `mode` must be `light` or `dark`; RecallStack no longer guesses mode from the ID.
 - Every base palette variable shown above is required and must be a six-digit hex colour.
-- Additional supported variables — button, navigation, date-picker, glow, and font
-  variables — are optional. The built-in themes provide examples.
-- Every shipped built-in theme uses a distinct colour for each of the twenty base
-  roles; no colour is reused for two roles.
+- Optional variables: `--btn-save-bg/-color`, `--btn-cancel-bg/-color`,
+  `--btn-new-bg/-color`, `--btn-glow-idle/-hover`, `--input-glow-idle/-focus` and
+  `--font-family`. Defaults are derived from the palette.
+- Every shipped theme (built-ins and the theme pack) uses a distinct colour for each
+  of the twenty base roles; no colour is reused for two roles.
 - `defaultTheme` must match one of the theme IDs (full-catalog form only).
 - A full catalog is limited to 200 themes and 1 MB; an overlay or external file to 100.
