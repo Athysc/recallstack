@@ -442,7 +442,7 @@ RecallStack saves your work automatically — in most situations you never need 
 | Book/link icon | — | Copy a RecallStack markdown link to the selected file. Paste it into another note; when rendered in RecallStack preview, clicking it opens that file inside the app |
 | **Save** | `Ctrl+S` | Save current content immediately. Required for title changes; otherwise auto-save handles content updates |
 | Task icon | — | Convert note → task (moves to `tasks/` folder) |
-| Copy icon | — | Save, then duplicate the current file as `Name (2)`, incrementing the number when needed |
+| Copy icon *(Duplicate File in the palette)* | — | Save, then duplicate the open file beside it as `Name (2).ext`, `Name (3).ext`, … using the first free number; duplicating a copy numbers from the same base (`abc (2).md` → `abc (3).md`). Works for notes, tasks, working tasks, journals, Outputs files and desktop temporary files; the copy opens in its own tab |
 | Move icon | — | Move file to a different folder or to a top-level folder **root** destination |
 | Archive icon | — | Move file to `archived/` subfolder; hidden for root-level notes |
 | Restore icon | — | Move archived file back to active folder |
@@ -1157,7 +1157,7 @@ Use a Working Task for an active task you want to keep separate from the main Ta
 - The Daily Journal is kept as the first pinned tab for the current date and cannot be moved or closed.
 - Journal filenames are derived from the daily-note date and are read-only in the editor. Journal Markdown content remains fully editable.
 
-Working Tasks remain editable and savable, but cannot be stamped, converted, copied, moved, archived, restored, or deleted until returned to the main Tasks list.
+Working Tasks remain editable and savable, but cannot be stamped, converted, moved, archived, restored, or deleted until returned to the main Tasks list.
 
 ### Tasks Page
 

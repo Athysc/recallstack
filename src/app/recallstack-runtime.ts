@@ -1783,7 +1783,7 @@ type OpenFileOptions = { restoringLastView?: boolean; pinned?: boolean };
       btnDelete.classList.remove('hidden');
       btnMove.classList.remove('hidden');
       btnArchive.classList.add('hidden');
-      btnMakeCopy.classList.add('hidden');
+      syncMakeCopyButton();
       btnConvertToNote.classList.add('hidden');
       btnNewFromEditor.classList.add('hidden');
       btnStampDate.classList.add('hidden');
@@ -1894,7 +1894,7 @@ type OpenFileOptions = { restoringLastView?: boolean; pinned?: boolean };
       btnDelete.classList.add('hidden');
       btnMove.classList.remove('hidden');
       btnArchive.classList.add('hidden');
-      btnMakeCopy.classList.add('hidden');
+      syncMakeCopyButton();
       btnConvertToNote.classList.add('hidden');
       btnNewFromEditor.classList.add('hidden');
       btnStampDate.classList.add('hidden');
@@ -4025,32 +4025,58 @@ type OpenFileOptions = { restoringLastView?: boolean; pinned?: boolean };
 
   // ── Make Copy ─────────────────────────────────────────────────────────────────
 
+  // Duplicate whatever document is open (workspace note, task, working task,
+  // journal, Outputs file or desktop external file) next to the original, as
+  // "name (2).ext", "name (3).ext", … (the first free number; duplicating a
+  // copy numbers from the same base). The copy opens in its own kept tab.
   async function makeCopy() {
-    if (isWorkingTask()) return;
+    if (!currentPath || isNew) return;
     btnMakeCopy.disabled = true;
     try {
-      // Save the current file first (no-op if already saved and unchanged is fine too)
-      const saved = await saveNote();
-      if (!saved) { toast('Save failed — cannot make copy', 'error'); return; }
+      if (!await saveNote(true)) { toast('Save failed — cannot make copy', 'error'); return; }
+      const content = mdEditor.value;
+      const origFilename = isExternalFile ? currentExternalPath!.split(/[\\/]/).at(-1)! : currentPath.split('/').at(-1)!;
 
-      const parts        = currentPath!.split('/');
-      const origFilename = parts.at(-1)!;
-      const folderParts = parts.slice(0, -1);
-      const dirHandle   = await dirHandleForParts(folderParts);
-      const copyFilename = await nextDuplicateFilename(origFilename, candidate => fileExistsInDir(dirHandle, candidate));
-
-      const content     = mdEditor.value;
-      const copyRelPath = [...folderParts, copyFilename].join('/');
-
-      await writeMdFile(copyRelPath, content);
-      updateSearchIndex(copyRelPath, content);
-      await openFile(copyFilename, copyRelPath);
+      if (isOutputsFile) {
+        const dir = currentOutputsDirFh!;
+        const copyFilename = await nextDuplicateFilename(origFilename, name => fileExistsInDir(dir, name));
+        const handle = await dir.getFileHandle(copyFilename, { create: true });
+        const writable = await (handle as any).createWritable();
+        await writable.write(content);
+        await writable.close();
+        const copyPath = currentPath.split('/').slice(0, -1).concat(copyFilename).join('/');
+        await openOutputsFileInTab(copyPath, { name: copyFilename, handle, dirHandle: dir, mtime: Date.now() }, true);
+      } else if (isExternalFile) {
+        const native = window.__recallstackNative;
+        if (!native?.active || !currentExternalPath) { toast('Copies of browser-picked files are not supported', 'error'); return; }
+        const cut = Math.max(currentExternalPath.lastIndexOf('/'), currentExternalPath.lastIndexOf('\\'));
+        const folder = currentExternalPath.slice(0, cut + 1);
+        const exists = async (name: string) => { try { await native.externalStat(folder + name); return true; } catch { return false; } };
+        const copyFilename = await nextDuplicateFilename(origFilename, exists);
+        await native.externalWriteText(folder + copyFilename, content);
+        await openExternalFileInTab({ key: folder + copyFilename, name: copyFilename, nativePath: folder + copyFilename, browserHandle: null }, true);
+      } else {
+        const folderParts = currentPath.split('/').slice(0, -1);
+        const dirHandle = await dirHandleForParts(folderParts);
+        const copyFilename = await nextDuplicateFilename(origFilename, candidate => fileExistsInDir(dirHandle, candidate));
+        const copyRelPath = [...folderParts, copyFilename].join('/');
+        await writeMdFile(copyRelPath, content);
+        updateSearchIndex(copyRelPath, content);
+        await openFile(copyFilename, copyRelPath, { pinned: true });
+      }
       toast('Copy created ✓');
     } catch (e: any) {
-      toast('Copy failed: ' + e.message, 'error');
+      toast('Copy failed: ' + (e?.message || e), 'error');
     } finally {
       btnMakeCopy.disabled = false;
     }
+  }
+
+  // Duplicating is offered for every open document except browser-picked
+  // external files (no folder access to write a sibling).
+  function syncMakeCopyButton() {
+    const canCopy = !!currentPath && !isNew && (!isExternalFile || (!!currentExternalPath && !!window.__recallstackNative?.active));
+    btnMakeCopy.classList.toggle('hidden', !canCopy);
   }
 
   // ── Convert note to task ──────────────────────────────────────────────────────
@@ -4184,7 +4210,7 @@ type OpenFileOptions = { restoringLastView?: boolean; pinned?: boolean };
       ? 'Journal filenames are fixed by their daily-note date'
       : '';
     if (!journal && !isWorkingTask()) return;
-    const restricted = [btnStampDate, btnConvertToTask, btnConvertToNote, btnMakeCopy, btnMove, btnArchive, btnDelete];
+    const restricted = [btnStampDate, btnConvertToTask, btnConvertToNote, btnMove, btnArchive, btnDelete];
     for (const btn of restricted) {
       // A working task can still be trashed straight from the editor; only a
       // journal keeps its delete button hidden.
@@ -6289,6 +6315,7 @@ type OpenFileOptions = { restoringLastView?: boolean; pinned?: boolean };
     { id:'workspace.recent', title:'Open Recent Workspace', category:'Workspace', keywords:['switch pinned'], isVisible:(state: any) =>state.nativeDesktop, run:() => {} },
     { id:'file.new', title:'Create Note, Task, or Working Task', category:'File', keywords:['new'], shortcut:'Ctrl+N', isEnabled:needsWorkspace, disabledReason:()=>'Open a workspace first', run:newNote },
     { id:'file.save', title:'Save Note', category:'File', shortcut:'Ctrl+S', isEnabled:needsEditor, disabledReason:()=>'Open a note first', run:() => saveNote() },
+    { id:'file.duplicate', title:'Duplicate File', category:'File', keywords:['copy','make copy'], isEnabled:() => !btnMakeCopy.classList.contains('hidden'), disabledReason:()=>'Open a file first', run:makeCopy },
     { id:'file.move', title:'Move or Rename Note', category:'File', isEnabled:needsEditor, disabledReason:()=>'Open a note first', run:openMoveFileModal },
     { id:'file.archive', title:'Archive or Restore Note', category:'File', isEnabled:needsEditor, disabledReason:()=>'Open a note first', run:() => btnArchive.classList.contains('restore') ? restoreNote() : archiveNote() },
     { id:'file.trash', title:'Move Note to Trash', category:'File', keywords:['delete'], isEnabled:needsEditor, disabledReason:()=>'Open a note first', run:deleteNote },

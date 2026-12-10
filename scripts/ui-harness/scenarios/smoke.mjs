@@ -41,6 +41,20 @@ export default async function smoke(page) {
       if (info.modal || !info.editor || info.focus !== "title-input") throw new Error("new note: " + JSON.stringify(info));
       await page.shot("03d-new-note");
     }],
+    ["03d2-duplicate", async () => {
+      const activeTitle = () => page.eval(() => document.querySelector(".tab-strip-item.active .tab-title")?.textContent);
+      const base = await activeTitle();
+      const originalId = await page.eval(() => document.querySelector(".tab-strip-item.active")?.dataset.tabId);
+      await page.click("#btn-make-copy", { wait: 700 });
+      const first = await activeTitle();
+      await page.click("#btn-make-copy", { wait: 700 });
+      const second = await activeTitle();
+      await page.click(`.tab-strip-item[data-tab-id="${originalId}"]`, { wait: 600 });
+      await page.click("#btn-make-copy", { wait: 700 });
+      const third = await activeTitle();
+      const want = [`${base} (2)`, `${base} (3)`, `${base} (4)`];
+      if (JSON.stringify([first, second, third]) !== JSON.stringify(want)) throw new Error("duplicate names: " + JSON.stringify([first, second, third]) + " want " + JSON.stringify(want));
+    }],
     ["03e-search-tab", async () => {
       await page.eval(() => document.getElementById("search-input").focus());
       await page.type("step");
@@ -116,6 +130,11 @@ export default async function smoke(page) {
       await page.shot("08b-outputs-grouped");
       await page.click("#btn-outputs-group", { wait: 300 });
       await page.click('#sb-outputs-tree .tree-row[data-key="deliverables"]', { wait: 500 });
+      await page.click("#file-grid .file-card", { wait: 800 });
+      if (await page.eval(() => document.getElementById("btn-make-copy").classList.contains("hidden"))) throw new Error("no duplicate button for an Outputs file");
+      await page.click("#btn-make-copy", { wait: 800 });
+      const copy = await page.eval(() => document.querySelector(".tab-strip-item.active .tab-title")?.textContent);
+      if (copy !== "summary (2)") throw new Error("outputs duplicate: " + copy);
     }],
     ["09-narrow", async () => { await page.resize(720, 800); }],
     ["10-light-theme", async () => {

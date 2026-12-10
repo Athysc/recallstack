@@ -29,6 +29,13 @@ grouped by status and colored by priority, and each row keeps its **→ Working*
 **← Task**, **Archive** or **Restore** button. Working now sits above Tasks in
 the sidebar.
 
+### Duplicate any open file
+
+The Copy button (and **Duplicate File** in the command palette) now works for
+every file you can open: notes, tasks, working tasks, journals, Outputs files and
+desktop temporary files. The copy is saved beside the original as `abc (2).md`,
+`abc (3).md`, … and opens in its own tab.
+
 ### Search results in their own tab
 
 Search results now open in a **Search Results (N)** tab at the start of the tab strip. Each
