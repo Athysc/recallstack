@@ -18,7 +18,8 @@ Light or Mocha Dark, matching its mode.
 The sidebar has a **Starred** section above Folders for documents you use all the
 time (star them with the toolbar ★ button, a folder row's star or the command
 palette); it is separate from pinning a tab open. A **Recent**
-section lists the last five documents opened in the workspace.
+section lists the last documents opened in the workspace: five by default,
+up to 20 via **Settings → Recent documents in the sidebar** (0 hides it).
 
 ### Tasks and Working are pages, not popups
 
@@ -30,7 +31,7 @@ the sidebar.
 
 ### Search results in their own tab
 
-Search results now open in a **Search tab** at the start of the tab strip. Each
+Search results now open in a **Search Results (N)** tab at the start of the tab strip. Each
 result opens in its own tab (or switches to it if already open), so you can go
 back to the Search tab and work through several results. Ctrl+click opens a
 result without leaving the results.

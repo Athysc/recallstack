@@ -258,6 +258,7 @@
   }
   .settings-path-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
   .settings-path-row input { flex:1 1 180px; min-width:0; }
+  .settings-path-row input.settings-number { flex:0 0 90px; }
   .settings-help-text { margin:0; color:var(--overlay1); font-size:11px; line-height:1.4; }
 
   /* Compact treatment for the four path panels so the theme listbox can own the

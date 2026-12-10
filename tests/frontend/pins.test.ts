@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   type DocRef, isPinned, moveRef, parseRefs, recordRecent, refFileName, remapRef, remapRefPrefix,
-  removeRef, serializeRefs, togglePin, visibleRecent,
+  removeRef, serializeRefs, togglePin, visibleRecent, clampRecentShown,
 } from "../../src/features/pins/pins.ts";
 
 const note = (path: string, workspace: string | null = "personal"): DocRef => ({ kind: "note", workspace, path });
@@ -59,5 +59,10 @@ test("recent list is most-recent-first, deduplicated, bounded, and filtered", ()
   assert.deepEqual(recent.map(r => r.path), ["a", "c", "b"]);
   assert.deepEqual(visibleRecent(recent, [note("c")], note("a"), 5).map(r => r.path), ["b"]);
   assert.equal(refFileName(note("Projects/Plan.md")), "Plan.md");
+  assert.equal(clampRecentShown(null), 5);
+  assert.equal(clampRecentShown("abc"), 5);
+  assert.equal(clampRecentShown("12"), 12);
+  assert.equal(clampRecentShown(99), 20);
+  assert.equal(clampRecentShown(-3), 0);
   assert.equal(refFileName({ kind: "external", workspace: null, path: "C:\\docs\\x.md" }), "x.md");
 });

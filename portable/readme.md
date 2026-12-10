@@ -316,6 +316,8 @@ Shows folders inside `Data/[workspace]/`.
 | Working *(sidebar, above Tasks)* | Show the Working page (`Ctrl+W`) |
 | Tasks *(sidebar)* | Show the Tasks page (`Ctrl+T`) |
 | Folders in the sidebar | Open the folder page: notes (subfolders list nested notes too), filter, sort, Archived toggle, list/cards layout (`Ctrl+L` focuses the filter) |
+| Starred *(sidebar)* | Documents you starred with the toolbar ★ button; drag to reorder |
+| Recent *(sidebar)* | The last documents opened in the workspace: 5 by default, 0–20 via **Settings → Recent documents in the sidebar** |
 | Folder buttons *(default)* | Select a folder; one button per folder |
 | Folder dropdown *(combo mode)* | Single dropdown spanning the full row; switch folders by selecting from it |
 
@@ -387,7 +389,7 @@ The filename prompt is 60% of the current application width and selects the gene
 ## Search Results
 
 Search results open in their own **Search tab**, first in the tab strip, labelled
-with the query and the number of results. Each result opens in its own tab, or
+**Search Results (N)** with the number of results found. Each result opens in its own tab, or
 switches to it if it is already open, so you can click back to the Search tab and
 open the next result without losing your place. **Ctrl+click** (or **Ctrl+Enter**)
 opens a result but stays on the results. Close the Search tab with its **×**, the

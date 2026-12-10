@@ -353,6 +353,13 @@
         <span class="settings-tile-title">Show Non-Markdown Files</span><span class="settings-tile-description">SQL, JSON, scripts &amp; config in listings</span>
       </button>
       </div>
+      <section class="settings-output-panel settings-path-panel" aria-labelledby="settings-recent-count-title">
+        <label id="settings-recent-count-title" for="settings-recent-count">Recent documents in the sidebar</label>
+        <div class="settings-path-row">
+          <input id="settings-recent-count" class="modal-input settings-number" type="number" min="0" max="20" step="1" value="5" />
+        </div>
+        <p class="settings-help-text">How many recently opened documents the sidebar's <strong>Recent</strong> section shows: 0 to 20 (default 5; 0 hides it).</p>
+      </section>
       <section class="settings-output-panel settings-path-panel" aria-labelledby="settings-document-extensions-title">
         <label id="settings-document-extensions-title" for="settings-document-extensions">Non-markdown file extensions</label>
         <div class="settings-path-row">

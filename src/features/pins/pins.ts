@@ -17,7 +17,19 @@ export interface DocRef {
 
 export const PINS_STORAGE_KEY = "recallstack-pinned-docs";
 export const MAX_PINS = 50;
-export const MAX_RECENT = 12;
+// Stored per workspace; more than the largest visible count, since pinned
+// documents and the active document are filtered out of the visible list.
+export const MAX_RECENT = 32;
+export const RECENT_SHOWN_DEFAULT = 5;
+export const RECENT_SHOWN_MAX = 20;
+export const RECENT_SHOWN_KEY = "recallstack-recent-shown";
+
+/** Sidebar Recent count from storage or input: an integer 0–20, default 5. */
+export function clampRecentShown(value: unknown): number {
+  const n = typeof value === "number" ? value : Number.parseInt(String(value ?? ""), 10);
+  if (!Number.isFinite(n)) return RECENT_SHOWN_DEFAULT;
+  return Math.min(RECENT_SHOWN_MAX, Math.max(0, Math.round(n)));
+}
 
 export const recentStorageKey = (workspace: string) => `recallstack-recent-docs:${workspace}`;
 
@@ -115,7 +127,7 @@ export function recordRecent(recent: readonly DocRef[], ref: DocRef, max = MAX_R
 }
 
 /** Recent entries to show: not pinned, not the active document, at most `limit`. */
-export function visibleRecent(recent: readonly DocRef[], pins: readonly DocRef[], active: DocRef | null, limit = 5): DocRef[] {
+export function visibleRecent(recent: readonly DocRef[], pins: readonly DocRef[], active: DocRef | null, limit = RECENT_SHOWN_DEFAULT): DocRef[] {
   return recent.filter(ref => !isPinned(pins, ref) && !(active && sameRef(ref, active))).slice(0, limit);
 }
 

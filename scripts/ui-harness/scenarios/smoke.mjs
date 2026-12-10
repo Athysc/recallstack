@@ -57,6 +57,20 @@ export default async function smoke(page) {
       if (after !== before + 2) throw new Error(`expected 2 new tabs, ${before} -> ${after}`);
       await page.click(".tab-strip-item.search-tab", { wait: 400 });
       await page.shot("03e-search-results");
+      const label = await page.eval(() => document.querySelector(".tab-strip-item.search-tab .tab-title")?.textContent);
+      if (!/^Search Results \(\d+\)$/.test(label || "")) throw new Error("search tab label: " + label);
+      const recent = await page.eval(() => {
+        const input = document.getElementById("settings-recent-count");
+        const count = () => document.getElementById("sb-recent-list").children.length;
+        const before = count();
+        input.value = "1"; input.dispatchEvent(new Event("change"));
+        const one = count();
+        input.value = "50"; input.dispatchEvent(new Event("change"));
+        const clamped = input.value;
+        input.value = "5"; input.dispatchEvent(new Event("change"));
+        return { before, one, clamped, stored: localStorage.getItem("recallstack-recent-shown") };
+      });
+      if (recent.before < 2 || recent.one !== 1 || recent.clamped !== "20" || recent.stored !== "5") throw new Error("recent setting: " + JSON.stringify(recent));
       await page.click(".tab-strip-item.search-tab .tab-close-btn", { wait: 300 });
       if (await page.eval(() => !!document.querySelector(".tab-strip-item.search-tab"))) throw new Error("search tab did not close");
     }],

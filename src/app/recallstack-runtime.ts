@@ -128,8 +128,7 @@ import {
 } from "../features/notes/folder-page";
 import {
   type DocRef, PINS_STORAGE_KEY, isPinned, moveRef, parseRefs, recentStorageKey, recordRecent, refFileName,
-  remapRef, remapRefPrefix, removeRef, sameRef, serializeRefs, togglePin, visibleRecent,
-} from "../features/pins/pins";
+  remapRef, remapRefPrefix, removeRef, sameRef, serializeRefs, togglePin, visibleRecent, clampRecentShown, RECENT_SHOWN_KEY } from "../features/pins/pins";
 import {
   allFilesAreMarkdown,
   buildImportedFilePath,
@@ -2160,6 +2159,7 @@ type OpenFileOptions = { restoringLastView?: boolean; pinned?: boolean };
   const btnPinDoc = $id('btn-pin-doc');
   let pinnedDocs: DocRef[] = parseRefs(localStorage.getItem(PINS_STORAGE_KEY));
   let recentDocs: DocRef[] = [];
+  let recentShown = clampRecentShown(localStorage.getItem(RECENT_SHOWN_KEY));
   let recentWorkspace: string | null = null;
   let lastRecordedRef: DocRef | null = null;
 
@@ -2255,7 +2255,7 @@ type OpenFileOptions = { restoringLastView?: boolean; pinned?: boolean };
     sbPinnedList.innerHTML = pinnedDocs.length
       ? renderDocRefRows(pinnedDocs, 'pinned', active)
       : `<div class="sb-empty">Star documents you use often with the ${icon('star', 'inline')} button.</div>`;
-    const recent = visibleRecent(recentDocs, pinnedDocs, active);
+    const recent = visibleRecent(recentDocs, pinnedDocs, active, recentShown);
     sbRecentSection.classList.toggle('hidden', !recent.length);
     // Rows index into the visible list, so keep it for click handling.
     visibleRecentDocs = recent;
@@ -2994,7 +2994,7 @@ type OpenFileOptions = { restoringLastView?: boolean; pinned?: boolean };
     item.title = `Search results for “${lastSearchBuffer.query}”`;
     item.innerHTML = `<span class="tab-kind-icon">${icon('search')}</span><span class="tab-title"></span>`
       + `<button type="button" class="tab-close-btn" title="Close search" aria-label="Close search results">&times;</button>`;
-    item.querySelector('.tab-title')!.textContent = `${lastSearchBuffer.query} · ${lastSearchBuffer.results.length}`;
+    item.querySelector('.tab-title')!.textContent = `Search Results (${lastSearchBuffer.results.length})`;
     item.querySelector('.tab-close-btn')!.addEventListener('click', (e) => { e.stopPropagation(); closeSearchTab(); });
     const open = () => { if (lastSearchBuffer) { renderSearchResults(lastSearchBuffer.results, lastSearchBuffer.query); enterSearchView(); } };
     item.addEventListener('click', open);
@@ -9153,6 +9153,16 @@ type OpenFileOptions = { restoringLastView?: boolean; pinned?: boolean };
 
   // ── Non-markdown file listing ───────────────────────────────────────────────
   const btnShowNonMarkdown = $id('btn-show-non-markdown');
+  // Settings → how many Recent documents the sidebar shows (0–20, default 5).
+  const recentCountInput = $id<HTMLInputElement>('settings-recent-count');
+  recentCountInput.value = String(recentShown);
+  recentCountInput.addEventListener('change', () => {
+    recentShown = clampRecentShown(recentCountInput.value);
+    recentCountInput.value = String(recentShown);
+    localStorage.setItem(RECENT_SHOWN_KEY, String(recentShown));
+    renderDocLists();
+  });
+
   const documentExtensionsInput = $id<HTMLInputElement>('settings-document-extensions');
   let documentListing = readDocumentListingPreference();
   function applyDocumentListingControls() {

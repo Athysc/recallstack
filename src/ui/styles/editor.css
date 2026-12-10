@@ -103,7 +103,6 @@
   .tab-kind-icon svg { width: 100%; height: 100%; }
   .tab-strip-item.active .tab-kind-icon { color: var(--theme-accent-readable, var(--text)); }
   .tab-strip-item.search-tab .tab-kind-icon { color: var(--blue); }
-  .tab-strip-item.search-tab .tab-title { font-style: italic; }
 
   .tab-dirty-dot {
     width: 6px;
