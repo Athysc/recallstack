@@ -125,6 +125,7 @@ export function applyThemeVariables(
 
   const isLight = mode === "light";
   root.style.colorScheme = mode;
+  root.dataset.themeMode = mode;
   const color = (name: string, fallback: string) => variables[name] || fallback;
   const red = color("--red", "#f38ba8");
   const blue = color("--blue", "#89b4fa");

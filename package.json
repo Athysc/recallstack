@@ -13,6 +13,7 @@
     "build": "tsc --noEmit && vite build",
     "build:e2e": "npm run sync:desktop-assets && tsc --noEmit && vite build --mode e2e",
     "test:frontend": "node --test tests/frontend/*.test.ts",
+    "ui:harness": "node scripts/ui-harness/run.mjs",
     "test:performance-build": "node scripts/verify-performance-build.mjs",
     "test:release:performance": "node scripts/run-release-performance.mjs",
     "test:windows-idle:performance": "node scripts/run-windows-idle-performance.mjs",

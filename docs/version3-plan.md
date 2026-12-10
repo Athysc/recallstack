@@ -245,7 +245,7 @@ Each phase lists **scope**, **files**, and **done when**. Commit message format:
 | Phase | Status | Commit | Notes |
 |---|---|---|---|
 | 0 Branch, baseline, plan | done | (see git log) | Pending fixes + mockup + plan committed |
-| 1 Design foundation + harness | pending | | |
+| 1 Design foundation + harness | done | (see git log) | v3 tokens/primitives (`ui-` prefix), icon registry, menu component, UI harness |
 | 2 App shell + sidebar | pending | | |
 | 3 Pinned + Recent | pending | | |
 | 4 Folder pages | pending | | |
@@ -270,5 +270,21 @@ Each phase lists **scope**, **files**, and **done when**. Commit message format:
 
 _Update at the end of each phase: what's done, what's half-done, gotchas._
 
-- Phase 0 complete. Next: Phase 1. Start by reading §5 Phase 1 and
-  `mockup/styles.css` (token names and component styles to port).
+- Phase 0 complete.
+- Phase 1 complete:
+  - `src/ui/styles/v3/tokens.css` maps the semantic tokens onto the theme palette;
+    `themes/runtime.ts` now sets `data-theme-mode` on `<html>` for light/dark tweaks.
+  - Primitives are prefixed `ui-` (`.ui-btn`, `.ui-icon-btn`, `.ui-seg`, `.ui-chip`,
+    `.ui-menu`, `.ui-dialog`, `.ui-overlay`, `.ui-field`, `.ui-empty`) because the
+    legacy UI already uses `.btn`, `.chip`, `.dialog`, `.toast`, `.row`, `.card`.
+    Use the class `v3` on new containers to opt into `kbd` styling.
+  - `src/ui/icons.ts` (generated from `mockup/app.js`): `icon(name)`, `hydrateIcons()`
+    for `<i data-icon="…">` placeholders.
+  - `src/ui/components/menu.ts`: `openMenu(anchor, entries)`, pure `placePopover()`.
+  - Harness: `npm run build && npm run ui:harness` → `.visual-output/harness/*.png`.
+    Fake backend in `scripts/ui-harness/fake-tauri.js` (add commands there if new
+    ones are introduced); scenario in `scripts/ui-harness/scenarios/smoke.mjs`.
+  - Tested modules must import siblings with explicit `.ts` extensions
+    (node --test type stripping).
+  - CSS is 94.5 KB until the legacy styles are removed in Phase 2+.
+- Next: Phase 2 (app shell + sidebar).
