@@ -1416,15 +1416,14 @@ type OpenFileOptions = { restoringLastView?: boolean; pinned?: boolean };
     }
   }
 
-  async function refreshFolderNavigation(l1Name?: string, l2Name: string | null = null, preferRoot = false) {
+  async function refreshFolderNavigation(l1Name?: string, l2Name: string | null = null, preferRoot = false, showPage = l2Name !== null || preferRoot) {
     if (!await checkUnsavedNewNote()) return;
     if (!await autoSaveIfDirty(true)) return;
     await initNav({ restoreView: false, preferredL1: l1Name, preferredL2: l2Name, preferRoot });
     // Explicitly opening a folder (or a top-level folder's root) shows its
     // folder page; inbox / tasks folders were already loaded inline by initNav.
     // Init / restore call initNav directly and never land here.
-    const explicitSubfolder = l2Name !== null || preferRoot;
-    if (explicitSubfolder && l1Active && !outputsMode && !activeFolderInline()) await showFolderPage();
+    if (showPage && l1Active && !outputsMode && !activeFolderInline()) await showFolderPage();
   }
 
   async function selectL1(folder: NamedDirectory, options: NavigationOptions = {}) {
@@ -1453,7 +1452,7 @@ type OpenFileOptions = { restoringLastView?: boolean; pinned?: boolean };
     if (options.preferredL2 && !preferredFolder) {
       toast(`“${options.preferredL2}” is no longer available. Subfolders were refreshed.`, 'error');
     }
-    const firstFolder = preferredFolder || subs.find(f => !SYSTEM_FOLDER_NAMES.has(String(f.name).toLowerCase())) || subs[0];
+    const firstFolder = preferredFolder || subs.find(f => !SYSTEM_FOLDER_NAMES.has(String(f.name).toLowerCase()));
     if (options.preferRoot) return selectRootFolder();
     if (firstFolder) await selectL2(firstFolder);
     else await selectRootFolder();
@@ -2103,11 +2102,13 @@ type OpenFileOptions = { restoringLastView?: boolean; pinned?: boolean };
     if (action === 'toggle') return toggleTreeFolder(key);
     if (action === 'menu') return openFolderMenu(key, anchor || sbTree);
     if (action === 'new') {
-      if (await selectFolderQuiet(l1, l2)) await executeCommand('file.new');
+      if (await selectFolderQuiet(l1, l2)) await createNoteHere();
       return;
     }
+    // A top-level folder opens its first subfolder (like Outputs); folders
+    // without subfolders show their own page. Breadcrumbs still reach the root.
     if (!l2) toggleTreeFolder(l1, true);
-    await refreshFolderNavigation(l1, l2, !l2);
+    await refreshFolderNavigation(l1, l2, false, true);
   }
 
   sbTree.addEventListener('click', (event) => {
@@ -3353,6 +3354,22 @@ type OpenFileOptions = { restoringLastView?: boolean; pinned?: boolean };
   // `+ New` and Ctrl+N both open the kind picker (Note / Task / Working Task).
   async function newNote() {
     openNewFileKindPicker();
+  }
+
+  // One-click "New note" for the selected folder: creates today's dated file
+  // and opens it with the title selected, so typing a name renames it on save.
+  async function createNoteHere() {
+    if (!l1Active) { toast('Select a folder first', 'error'); return; }
+    if (!editorView.classList.contains('hidden') && (currentPath || isNew) && !await saveNote()) return;
+    const dir = await activeSaveDirHandle();
+    const filename = newMarkdownStoredFilename(await uniqueDatedTitleInDir(dir, 'note'), 'note');
+    const path = activeFolderPath() + '/' + filename;
+    await writeMdFile(path, '');
+    updateSearchIndex(path, '');
+    lsDraftClear(path);
+    await openFile(filename, path, { pinned: true });
+    // After the editor's own deferred focus (setTimeout 0) has run.
+    setTimeout(() => { titleInput.focus(); titleInput.select(); }, 30);
   }
 
   async function createFileOfKind(kind: 'note' | 'task' | 'working') {
@@ -7896,6 +7913,7 @@ type OpenFileOptions = { restoringLastView?: boolean; pinned?: boolean };
     const keepScroll = folderPageShown() && scroller ? scroller.scrollTop : 0;
     showView('list');
     fileListView.classList.add('as-folder');
+    scheduleSidebarRender();
     renderFolderPageFull();
     folderPageEl.querySelector('.fp-scroll')!.scrollTop = keepScroll;
     if (options.focusFilter) focusFolderFilter();
@@ -8007,7 +8025,7 @@ type OpenFileOptions = { restoringLastView?: boolean; pinned?: boolean };
         if (actEl!.dataset.kind === 'nav') { const [l1, l2] = actEl!.dataset.key!.split('/'); run(refreshFolderNavigation(l1, l2)); }
         else { fp.sub = fp.sub === actEl!.dataset.key ? '' : actEl!.dataset.key!; renderFolderPageFull(); }
         break;
-      case 'new': run(fp.kind === 'folder' ? executeCommand('file.new') : createFileOfKind(fp.kind === 'working' ? 'working' : 'task')); break;
+      case 'new': run(fp.kind === 'folder' ? createNoteHere() : createFileOfKind(fp.kind === 'working' ? 'working' : 'task')); break;
       case 'sort':
         fpSort = fpSort === 'alpha' ? 'mtime' : 'alpha';
         localStorage.setItem(fpSortKey(), fpSort);

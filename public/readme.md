@@ -55,7 +55,7 @@ When a System folder is set, a **`sys` workspace appears last** in the workspace
 
 ### Workspace Outputs Folder
 
-**Outputs** in the sidebar opens the configured Outputs folder. Its folders appear under it as a tree up to three levels deep (for example `deliverables › def › xyz`); click a twisty to collapse a branch. Selecting a folder lists every file beneath it, newest first, each row showing the title, the sub-folder path below the selected folder (for anything nested deeper), the last-modified date and time, and the extension. The **layers** button in the list header toggles grouping by file type (off by default); the clock button toggles newest / A–Z. Configure the path from **Settings**. If no path is set, RecallStack defaults to `<workspace path>/openbrain/outputs` using the platform's native path handling and creates the folder automatically when needed. The **Settings** dialog is a fixed-height, two-column layout: the tile grid and the four path panels — **Extra Data Folder**, **Outputs folder**, **External theme file**, and **System folder** — stack in the left column, and the **Theme** list fills the full height of the right column.
+**Outputs** in the sidebar opens the configured Outputs folder. Its folders appear under it as a tree up to three levels deep (for example `deliverables › def › xyz`); click a twisty to collapse a branch. Selecting a folder lists every file beneath it, newest first, each row showing the title, the sub-folder path below the selected folder (for anything nested deeper), the last-modified date and time, and the extension. Extensions show as a colored chip. The **layers** button in the list header toggles grouping by file type (off by default); the clock button toggles newest / A–Z. Configure the path from **Settings**. If no path is set, RecallStack defaults to `<workspace path>/openbrain/outputs` using the platform's native path handling and creates the folder automatically when needed. The **Settings** dialog is a fixed-height, two-column layout: the tile grid and the four path panels — **Extra Data Folder**, **Outputs folder**, **External theme file**, and **System folder** — stack in the left column, and the **Theme** list fills the full height of the right column.
 
 ### Opening a Workspace
 
@@ -634,7 +634,10 @@ an **Archived** toggle and a list or cards layout. Click a row to preview it,
 Ctrl+click or double-click to keep its tab. Each list remembers its own sort.
 
 - **Ctrl + L** — the **folder page** for the current folder, with its filter
-  focused. Subfolders appear as chips; each row can star the note or archive /
+  focused. Clicking a top-level folder in the sidebar opens its first
+  subfolder (use the breadcrumb to see the top-level folder itself). **New
+  note** creates a dated Markdown file in that folder at once and selects its
+  title, so you can type the name straight away — no picker. Subfolders appear as chips; each row can star the note or archive /
   restore it. Folders named `inbox` keep the inline list (any file type).
 - **Ctrl + T** — the **Tasks page** for the shared `tasks/` folder.
 - **Ctrl + W** — the **Working page** for `tasks/working/`.

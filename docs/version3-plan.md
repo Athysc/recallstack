@@ -394,4 +394,9 @@ _Update at the end of each phase: what's done, what's half-done, gotchas._
     label. "Show all files" was removed (always on); `#btn-outputs-group` toggles grouping by
     file type (default off, `recallstack-outputs-grouped`).
   - Initial JS 361,692 bytes.
+- Follow-ups (done): sidebar top-level click → first non-system subfolder
+  (`refreshFolderNavigation(l1, null, false, true)`; `selectL1` no longer falls back to a system
+  folder); folder-page / tree "New note" → `createNoteHere()` (no picker, no name modal; Ctrl+N
+  keeps the picker); `.sb-nav` moved inside `.sb-scroll` so views + Outputs tree + Starred +
+  Folders + Recent scroll as one; `.file-ext` is a `--blue` chip.
 - Next: Phase 5b (tasks board with drag-and-drop status changes, task filters).

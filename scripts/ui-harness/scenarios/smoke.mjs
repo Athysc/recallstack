@@ -25,7 +25,21 @@ export default async function smoke(page) {
     }],
     ["03c-folder-root", async () => {
       await page.click('#sb-tree .tree-row[data-key="Projects"]', { wait: 600 });
+      const active = await page.eval(() => document.querySelector("#sb-tree .tree-row.active")?.dataset.key);
+      if (active !== "Projects/Atlas API") throw new Error("top-level click should open the first subfolder, got " + active);
+      await page.click('#folder-page [data-act="crumb"][data-key="Projects"]', { wait: 600 });
       if (!await page.eval(() => document.querySelectorAll('#folder-page [data-act="chip"][data-kind="nav"]').length >= 2)) throw new Error("root page should list subfolder chips");
+    }],
+    ["03d-new-note", async () => {
+      await page.click('#sb-tree .tree-row[data-key="Projects/Atlas API"]', { wait: 600 });
+      await page.click('#folder-page [data-act="new"]', { wait: 800 });
+      const info = await page.eval(() => ({
+        modal: !!document.querySelector(".modal-overlay:not(.hidden)"),
+        editor: !document.getElementById("editor-view")?.classList.contains("hidden"),
+        focus: document.activeElement?.id,
+      }));
+      if (info.modal || !info.editor || info.focus !== "title-input") throw new Error("new note: " + JSON.stringify(info));
+      await page.shot("03d-new-note");
     }],
     ["04-workspace-menu", async () => { await page.key("Escape"); await page.click("#sb-workspace"); }],
     ["05-folder-menu", async () => { await page.key("Escape"); await page.click('#sb-tree .tree-row[data-key="Projects"] [data-tree-act="menu"]'); if (!await page.eval(() => !!document.querySelector(".ui-menu"))) throw new Error("folder menu did not open"); }],
@@ -56,6 +70,7 @@ export default async function smoke(page) {
       const keys = await page.eval(() => [...document.querySelectorAll("#sb-outputs-tree .tree-row")].map(r => r.dataset.key));
       for (const k of ["deliverables/abc", "deliverables/def", "deliverables/def/xyz"]) if (!keys.includes(k)) throw new Error("outputs tree missing " + k + ": " + keys);
       if (keys.includes("deliverables/def/xyz/deep")) throw new Error("outputs tree shows a 4th level");
+      if (!await page.eval(() => !!document.getElementById("sb-outputs-tree").closest(".sb-scroll"))) throw new Error("outputs tree is outside the sidebar scroll area");
       const list = await page.eval(() => ({ sections: document.querySelectorAll("#file-grid .inbox-section-header").length, cards: document.querySelectorAll("#file-grid .file-card").length, mdOnly: !!document.getElementById("btn-outputs-md-only") }));
       if (list.sections || list.cards !== 5 || list.mdOnly) throw new Error("outputs list: " + JSON.stringify(list));
     }],

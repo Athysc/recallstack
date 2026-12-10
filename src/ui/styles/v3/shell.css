@@ -95,7 +95,7 @@
 #app.sb-collapsed .sidebar { padding: 8px 6px 6px; align-items: center; }
 #app.sb-collapsed .sb-brand { padding: 0; }
 #app.sb-collapsed :is(.app-title, .sb-brand-act, #btn-refresh-workspace, .sb-ws-name, .sb-ws > svg, #search-input, .sb-search-clear,
-  .sb-label, .sb-kbd, .sb-scroll, .sb-new) { display: none; }
+  .sb-label, .sb-kbd, .sb-scroll > .sb-section, .sb-subtree, .sb-new) { display: none; }
 #app.sb-collapsed .sb-ws { justify-content: center; padding: 4px 0; }
 #app.sb-collapsed .sb-search .sb-search-icon { position: static; margin: 0; width: 40px; height: 30px; place-items: center; border-radius: var(--radius-sm); }
 #app.sb-collapsed .sb-search .sb-search-icon:hover { background: var(--surface); color: var(--text); }

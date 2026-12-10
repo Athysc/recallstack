@@ -28,6 +28,17 @@ grouped by status and colored by priority, and each row keeps its **→ Working*
 **← Task**, **Archive** or **Restore** button. Working now sits above Tasks in
 the sidebar.
 
+### Faster folders and new notes
+
+- Clicking a top-level folder opens its first subfolder, like Outputs.
+- **New note** on a folder page creates the note immediately (named with
+  today's date, title selected for typing) instead of opening the
+  Note / Task / Working Task picker. Ctrl+N still opens the picker.
+- The whole sidebar scrolls together, so a long Outputs tree no longer
+  pushes Folders off screen.
+- File extensions in the Outputs and inbox lists are a bright, theme-colored
+  chip.
+
 ### Outputs folders
 
 The sidebar shows Outputs folders up to three levels deep. Selecting a folder
