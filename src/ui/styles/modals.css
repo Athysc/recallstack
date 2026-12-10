@@ -47,142 +47,16 @@
   .btn-icon.presentation:hover    { background: var(--surface0); color: var(--lavender); }
   .btn-icon.presentation.is-active { background: var(--surface0); color: var(--lavender); }
 
-  /* ── Nav row-2 archive-mode toggle ───────────────────────────────────────── */
-  .nav-archive-toggle {
-    flex-shrink: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background: transparent;
-    border: none;
-    border-right: 1px solid var(--surface0);
-    cursor: pointer;
-    padding: 4px 9px 4px 6px;
-    margin-right: 4px;
-    color: var(--overlay1);
-    transition: background 0.12s, color 0.12s;
-  }
-  .nav-archive-toggle:hover  { background: var(--surface0); color: var(--yellow); }
-  .nav-archive-toggle.active { color: var(--yellow); }
-  .nav-archive-toggle svg    { display: block; pointer-events: none; }
-
   /* ── Btn disabled state ──────────────────────────────────────────────────── */
   .btn:disabled { opacity: 0.38 !important; cursor: not-allowed; }
 
-  /* ── Nav new-folder button ────────────────────────────────────────────────── */
-  .nav-new-btn {
-    flex-shrink: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background: transparent;
-    border: none;
-    border-right: 1px solid var(--surface0);
-    cursor: pointer;
-    padding: 4px 9px 4px 6px;
-    margin-right: 4px;
-    color: var(--overlay1);
-    transition: background 0.12s, color 0.12s;
-  }
-  .nav-new-btn:hover { background: var(--surface0); color: var(--mauve); }
-  .nav-new-btn svg   { display: block; pointer-events: none; }
-
-  /* ── Nav rename-folder button ─────────────────────────────────────────────── */
-  .nav-rename-btn {
-    flex-shrink: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background: transparent;
-    border: none;
-    border-right: 1px solid var(--surface0);
-    cursor: pointer;
-    padding: 4px 9px 4px 6px;
-    margin-right: 4px;
-    color: var(--overlay1);
-    transition: background 0.12s, color 0.12s;
-  }
-  .nav-rename-btn:hover:not(:disabled) { background: var(--surface0); color: var(--blue); }
-  .nav-rename-btn svg     { display: block; pointer-events: none; }
-  .nav-rename-btn:disabled { opacity: 0.28; cursor: default; }
-
   /* ── Wide modal dialog (rename folder) ───────────────────────────────────── */
   .modal-dialog-wide { width: 520px; max-width: 92vw; }
-
-  /* ── Nav Task-listing button ─────────────────────────────────────────────── */
-  .nav-task-listing-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 29px;
-    height: 27px;
-    background: transparent;
-    border: none;
-    color: var(--subtext0);
-    cursor: pointer;
-    padding: 0;
-    border-radius: 5px;
-    font-size: 12px;
-    font-weight: 600;
-    white-space: nowrap;
-    transition: background 0.12s, color 0.12s;
-    user-select: none;
-    letter-spacing: 0.02em;
-  }
-  .nav-task-listing-btn svg { flex: 0 0 auto; }
-  .nav-task-listing-btn:hover  { background: var(--surface0); color: var(--text); }
-  .nav-return-tab-btn {
-    flex: 0 0 auto;
-    width: 29px;
-    height: 27px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    margin-left: 2px;
-    background: transparent;
-    border: 1px solid transparent;
-    border-radius: 7px;
-    color: var(--overlay1);
-    cursor: pointer;
-    transition: color 0.14s, background 0.14s, border-color 0.14s, transform 0.1s;
-  }
-  .nav-return-tab-btn:hover:not(:disabled) {
-    color: var(--mauve);
-    background: color-mix(in srgb, var(--mauve) 12%, transparent);
-    border-color: color-mix(in srgb, var(--mauve) 28%, transparent);
-  }
-  .nav-return-tab-btn:active:not(:disabled) { transform: translateY(1px); }
-  .nav-return-tab-btn.active {
-    color: var(--mauve);
-    background: color-mix(in srgb, var(--mauve) 16%, transparent);
-    border-color: color-mix(in srgb, var(--mauve) 34%, transparent);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--mauve) 7%, transparent);
-  }
-  .nav-return-tab-btn:focus-visible { outline: 2px solid var(--mauve); outline-offset: 1px; }
-  .nav-return-tab-btn:disabled { opacity: 0.3; cursor: default; }
-  .nav-return-tab-btn svg { display: block; pointer-events: none; }
   .outputs-subpath { color: var(--overlay0); font-size: 11px; font-family: monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
   .list-heading-group {
     display: inline-flex;
     align-items: center;
     gap: 7px;
-  }
-
-  /* ── Nav separator ────────────────────────────────────────────────────────── */
-  .nav-separator {
-    flex-shrink: 0;
-    width: 1px;
-    height: 18px;
-    background: var(--surface1);
-    margin: 0 4px;
-    align-self: center;
-  }
-
-  /* ── Nav row 2 disabled (system folders / Outputs) ──────────────────────── */
-  .nav-row-disabled {
-    opacity: 0.3;
-    pointer-events: none;
   }
 
   /* ── Task-listing sections (listing modals) ─────────────────────────────── */

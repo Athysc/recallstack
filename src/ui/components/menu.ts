@@ -59,6 +59,15 @@ export type MenuEntry =
 
 export interface MenuOptions { placement?: Placement; className?: string; onClose?: () => void }
 
+/** The anchor's box, or its nearest ancestor's when it has none (e.g. a hover-only button). */
+function visibleRect(element: Element): Rect {
+  for (let node: Element | null = element; node; node = node.parentElement) {
+    const rect = node.getBoundingClientRect();
+    if (rect.width || rect.height) return rect;
+  }
+  return element.getBoundingClientRect();
+}
+
 let openMenuState: { el: HTMLElement; close: () => void } | null = null;
 
 export function closeMenu(): void { openMenuState?.close(); }
@@ -88,7 +97,7 @@ export function openMenu(anchor: Element | { x: number; y: number }, entries: Me
   const items = [...el.querySelectorAll<HTMLButtonElement>(".ui-menu-item")];
   const disabled = items.map(item => item.disabled);
   const anchorRect: Rect = anchor instanceof Element
-    ? anchor.getBoundingClientRect()
+    ? visibleRect(anchor)
     : { left: anchor.x, right: anchor.x, top: anchor.y, bottom: anchor.y, width: 0, height: 0 };
   const position = placePopover(anchorRect, { width: el.offsetWidth, height: el.offsetHeight },
     { width: window.innerWidth, height: window.innerHeight }, options.placement || "bottom-start");

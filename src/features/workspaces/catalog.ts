@@ -88,17 +88,3 @@ export function selectInitialWorkspace(
   return selected;
 }
 
-export interface WorkspaceNavigationPreferences {
-  row1Mode: "buttons" | "combo";
-  row2Mode: "buttons" | "combo";
-}
-
-export function readWorkspaceNavigationPreferences(
-  storage: Pick<Storage, "getItem">,
-  workspace: string,
-): WorkspaceNavigationPreferences {
-  return {
-    row1Mode: storage.getItem(`pkm-nav1-mode-${workspace}`) === "combo" ? "combo" : "buttons",
-    row2Mode: storage.getItem(`pkm-nav2-mode-${workspace}`) === "combo" ? "combo" : "buttons",
-  };
-}

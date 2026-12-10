@@ -25,7 +25,7 @@ function walk(dir, base, out) {
     const full = join(dir, name);
     const rel = relative(base, full).split("\\").join("/");
     if (statSync(full).isDirectory()) { out.dirs.push(rel); walk(full, base, out); }
-    else out.files[rel] = { text: readFileSync(full, "utf8"), mtime: statSync(full).mtimeMs | 0 };
+    else out.files[rel] = { text: readFileSync(full, "utf8"), mtime: Math.floor(statSync(full).mtimeMs) };
   }
   return out;
 }
@@ -73,7 +73,12 @@ ws.addEventListener("message", ev => {
   if (msg.id && pending.has(msg.id)) { const { res, rej } = pending.get(msg.id); pending.delete(msg.id); msg.error ? rej(new Error(msg.error.message)) : res(msg.result); }
   else listeners.forEach(l => l(msg));
 });
-const send = (method, params = {}, sessionId) => new Promise((res, rej) => { const id = ++msgId; pending.set(id, { res, rej }); ws.send(JSON.stringify({ id, method, params, sessionId })); });
+const send = (method, params = {}, sessionId) => new Promise((res, rej) => {
+  const id = ++msgId;
+  const timer = setTimeout(() => { pending.delete(id); rej(new Error(`CDP ${method} timed out`)); }, method === "Page.captureScreenshot" ? 6000 : 20000);
+  pending.set(id, { res: v => { clearTimeout(timer); res(v); }, rej: e => { clearTimeout(timer); rej(e); } });
+  ws.send(JSON.stringify({ id, method, params, sessionId }));
+});
 const { targetId } = await send("Target.createTarget", { url: "about:blank" });
 const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
 const s = (m, p) => send(m, p, sessionId);
@@ -83,6 +88,10 @@ const errors = [];
 listeners.push(msg => {
   if (msg.sessionId !== sessionId) return;
   if (msg.method === "Runtime.exceptionThrown") errors.push("exception: " + (msg.params.exceptionDetails.exception?.description || msg.params.exceptionDetails.text));
+  if (msg.method === "Page.javascriptDialogOpening") {
+    console.warn(`  dialog (${msg.params.type}) auto-dismissed: ${msg.params.message}`);
+    void send("Page.handleJavaScriptDialog", { accept: false }, sessionId).catch(() => {});
+  }
   if (msg.method === "Runtime.consoleAPICalled" && msg.params.type === "error") errors.push("console.error: " + msg.params.args.map(a => a.value ?? a.description ?? "").join(" "));
 });
 const fake = readFileSync(resolve(import.meta.dirname, "fake-tauri.js"), "utf8");
@@ -126,7 +135,7 @@ const page = {
   },
   async key(key, mods = {}) {
     const modifiers = (mods.alt ? 1 : 0) | (mods.ctrl ? 2 : 0) | (mods.meta ? 4 : 0) | (mods.shift ? 8 : 0);
-    const code = key.length === 1 ? (/[a-z]/i.test(key) ? "Key" + key.toUpperCase() : /\d/.test(key) ? "Digit" + key : "") : key;
+    const code = key.length === 1 ? (/[a-z]/i.test(key) ? "Key" + key.toUpperCase() : /\d/.test(key) ? "Digit" + key : key === "\\" ? "Backslash" : "") : key;
     const vk = key.length === 1 ? key.toUpperCase().charCodeAt(0) : ({ Escape: 27, Enter: 13, Tab: 9, ArrowDown: 40, ArrowUp: 38, Backspace: 8 }[key] || 0);
     const text = key.length === 1 && !mods.ctrl && !mods.alt && !mods.meta ? key : undefined;
     await s("Input.dispatchKeyEvent", { type: text ? "keyDown" : "rawKeyDown", key, code, windowsVirtualKeyCode: vk, modifiers, text });
@@ -137,7 +146,15 @@ const page = {
   async resize(w, h) { await s("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await sleep(400); },
   async shot(name) {
     await sleep(150);
-    const { data } = await s("Page.captureScreenshot", { format: "png" });
+    let data;
+    for (let attempt = 0; !data; attempt++) {
+      try { ({ data } = await s("Page.captureScreenshot", { format: "png", fromSurface: true })); }
+      catch (error) {
+        if (attempt >= 2) throw error;
+        // Headless Chromium occasionally stalls frame capture; force a repaint and retry.
+        await this.eval(() => new Promise(r => { document.body.style.outline = "1px solid transparent"; requestAnimationFrame(() => { document.body.style.outline = ""; r(); }); }));
+      }
+    }
     const file = join(outDir, `${name}.png`);
     writeFileSync(file, Buffer.from(data, "base64"));
     console.log(`  shot ${relative(root, file)}`);

@@ -20,7 +20,7 @@ export const PREFERENCE_KEYS = Object.freeze({
   documentExtensions: "recallstack-document-extensions",
 });
 
-export type WorkspacePreference = "theme" | "nav1-mode" | "nav2-mode" | "last-view";
+export type WorkspacePreference = "theme" | "last-view";
 
 export function workspacePreferenceKey(kind: WorkspacePreference, workspace: string): string {
   return `pkm-${kind}-${workspace}`;

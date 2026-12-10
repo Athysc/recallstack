@@ -4,7 +4,6 @@ import { dirExists, fileExistsInDir, getDirHandle, uniqueFilenameInDir } from ".
 import { assertPortableName, portableNameError } from "../../src/services/portable-names.ts";
 import {
   discoverWorkspaces,
-  readWorkspaceNavigationPreferences,
   selectInitialWorkspace,
 } from "../../src/features/workspaces/catalog.ts";
 
@@ -68,7 +67,7 @@ test("portable names apply the same Windows-compatible policy on every platform"
   }
 });
 
-test("workspace selection and navigation preferences have stable fallbacks", () => {
+test("workspace selection has stable fallbacks", () => {
   const personal = { name: "personal", handle: directory("personal"), dbPrefix: "Data/personal/" };
   const sys = { name: "sys", handle: directory("sys"), dbPrefix: "", isExtraData: true, extraPath: "/sys" };
   // An explicitly saved "sys" preference is still honored.
@@ -76,8 +75,4 @@ test("workspace selection and navigation preferences have stable fallbacks", () 
   // With no saved preference, "sys" is skipped as the first-element fallback.
   assert.equal(selectInitialWorkspace([sys, personal], null, "sys"), personal);
   assert.equal(selectInitialWorkspace([sys, personal], "missing", "sys"), personal);
-
-  const values = new Map([["pkm-nav1-mode-personal", "combo"]]);
-  const preferences = readWorkspaceNavigationPreferences({ getItem: key => values.get(key) || null }, "personal");
-  assert.deepEqual(preferences, { row1Mode: "combo", row2Mode: "buttons" });
 });

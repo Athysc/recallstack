@@ -246,7 +246,7 @@ Each phase lists **scope**, **files**, and **done when**. Commit message format:
 |---|---|---|---|
 | 0 Branch, baseline, plan | done | (see git log) | Pending fixes + mockup + plan committed |
 | 1 Design foundation + harness | done | (see git log) | v3 tokens/primitives (`ui-` prefix), icon registry, menu component, UI harness |
-| 2 App shell + sidebar | pending | | |
+| 2 App shell + sidebar | done | (see git log) | Sidebar (workspace menu, search, nav, folder tree, footer), status bar, Ctrl+\\ rail; nav rows removed |
 | 3 Pinned + Recent | pending | | |
 | 4 Folder pages | pending | | |
 | 5 Tasks board / Working | pending | | |
@@ -287,4 +287,31 @@ _Update at the end of each phase: what's done, what's half-done, gotchas._
   - Tested modules must import siblings with explicit `.ts` extensions
     (node --test type stripping).
   - CSS is 94.5 KB until the legacy styles are removed in Phase 2+.
-- Next: Phase 2 (app shell + sidebar).
+- Phase 2 complete:
+  - `index.html`: `#app-header` → `<aside id="sidebar">`, `#dep-status-bar` footer →
+    `<footer id="statusbar">` (library status shown as dots; `#dep-status-bar` id kept on the inner group).
+    Existing button ids were **moved, not renamed** (`#btn-return-to-tab`, `#btn-task-listing`,
+    `#btn-working-tasks`, `#btn-calendar`, `#btn-outputs-top`, `#btn-settings`, `#btn-safety-tools`,
+    `#btn-open-import`, `#btn-refresh-workspace`, `#search-input`, `#btn-search`, `#btn-search-clear`,
+    `#app-title`, `#btn-edit-title`) so their runtime listeners and sync code are untouched.
+  - Folder tree: `src/features/navigation/folder-tree.ts` (pure model/render, tested) + runtime glue
+    in the "v3 sidebar" block after `clearOutputsNavActive`. The tree mirrors l1Active/l2Active;
+    clicking a top folder opens its root listing, a subfolder its listing (Notes listing modal until
+    Phase 4). `scheduleSidebarRender()` (rAF-batched) is the single re-render hook — call it whenever
+    nav state changes; `invalidateSidebarTree()` when folders are created/renamed/removed.
+    Expansion persists per workspace under `recallstack-tree-expanded:<ws>`.
+  - Nav rows, nav-mode settings/preferences, `features/navigation/dom.ts` and their CSS are deleted.
+    Orphan assets and the inline archive toggle moved to the folder ⋯ menu (+ palette command
+    `folder.orphan-assets`).
+  - Sidebar collapse: `#app.sb-collapsed`, Ctrl+\\, palette `view.sidebar`, persisted in
+    `recallstack-sidebar-collapsed`; windows ≤760px use the rail without changing the saved choice.
+  - Budget: the menu module is lazy (`openMenu` wrapper in the runtime); the icon registry ships only
+    icons in use (copy more from `mockup/app.js`). Initial JS 389,542 bytes (budget 390,000).
+  - `scripts/ui-harness/prune-css.py file.css 'regex'…` deletes whole legacy CSS rules by selector —
+    use it whenever markup is removed.
+  - **E2E specs are stale** (they were already stale on master: they expect inline `#file-grid`
+    cards for regular folders and Outputs in nav row 1). They now also reference `#nav-row-1/2`.
+    Rewrite in Phase 11 against the sidebar: `#sb-tree .tree-row[data-key="project/notes"]`,
+    `#btn-outputs-top`, `#sb-tree .tree-row[data-key="reports"]`.
+- Next: Phase 3 (Pinned + Recent). The sidebar already has an empty, hidden `#sb-pinned`
+  section with `#sb-pinned-list` above Folders.
