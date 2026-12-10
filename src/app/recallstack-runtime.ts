@@ -2884,7 +2884,10 @@ type OpenFileOptions = { restoringLastView?: boolean; pinned?: boolean };
     // (including the Extra Data Folder), in Outputs, and on list/search/calendar
     // views, even with nothing open — so pinned tabs are always one click away.
     tabStripEl.classList.remove('hidden');
+    const searchItem = searchTabItem();
+    if (searchItem) tabStripEl.appendChild(searchItem);
     if (!tabs.length) {
+      if (searchItem) return;
       const empty = document.createElement('span');
       empty.className = 'tab-strip-empty';
       empty.textContent = 'No open tabs — Ctrl+click a file to pin it';
@@ -2893,12 +2896,13 @@ type OpenFileOptions = { restoringLastView?: boolean; pinned?: boolean };
     }
     tabs.forEach(tab => {
       const item = document.createElement('div');
+      item.dataset.tabId = String(tab.id);
       item.className = 'tab-strip-item'
-        + (tab.id === activeTabId ? ' active' : '')
+        + (tab.id === activeTabId && !searchShown() ? ' active' : '')
         + (tab.dirty ? ' dirty' : '')
         + (tab.pinned ? ' pinned' : '');
       item.setAttribute('role', 'tab');
-      item.setAttribute('aria-selected', String(tab.id === activeTabId));
+      item.setAttribute('aria-selected', String(tab.id === activeTabId && !searchShown()));
       item.tabIndex = 0;
       const protectedDailyJournal = isProtectedDailyJournalTab(tab);
       item.classList.toggle('protected-daily-journal', protectedDailyJournal);
@@ -2970,6 +2974,51 @@ type OpenFileOptions = { restoringLastView?: boolean; pinned?: boolean };
       });
       tabStripEl.appendChild(item);
     });
+  }
+
+  // ── Search tab ────────────────────────────────────────────────────────────
+  // Search results live in their own tab-strip entry (not part of `tabs`, so it
+  // never holds an editor document and Ctrl+1–9 indexes are unchanged). It
+  // exists while there are results; clicking it returns to them, × closes it.
+  function searchShown() { return !searchView.classList.contains('hidden'); }
+
+  function searchTabItem(): HTMLElement | null {
+    if (!lastSearchBuffer) return null;
+    const item = document.createElement('div');
+    const active = searchShown();
+    item.className = 'tab-strip-item search-tab pinned' + (active ? ' active' : '');
+    item.dataset.tabId = 'search';
+    item.setAttribute('role', 'tab');
+    item.setAttribute('aria-selected', String(active));
+    item.tabIndex = 0;
+    item.title = `Search results for “${lastSearchBuffer.query}”`;
+    item.innerHTML = `<span class="tab-kind-icon">${icon('search')}</span><span class="tab-title"></span>`
+      + `<button type="button" class="tab-close-btn" title="Close search" aria-label="Close search results">&times;</button>`;
+    item.querySelector('.tab-title')!.textContent = `${lastSearchBuffer.query} · ${lastSearchBuffer.results.length}`;
+    item.querySelector('.tab-close-btn')!.addEventListener('click', (e) => { e.stopPropagation(); closeSearchTab(); });
+    const open = () => { if (lastSearchBuffer) { renderSearchResults(lastSearchBuffer.results, lastSearchBuffer.query); enterSearchView(); } };
+    item.addEventListener('click', open);
+    item.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+    return item;
+  }
+
+  // Cheap active-state refresh for view switches (no strip rebuild).
+  function syncTabStripActive() {
+    if (!tabStripEl) return;
+    const onSearch = searchShown();
+    tabStripEl.querySelectorAll<HTMLElement>('.tab-strip-item').forEach(item => {
+      const active = item.dataset.tabId === 'search' ? onSearch : !onSearch && item.dataset.tabId === String(activeTabId);
+      item.classList.toggle('active', active);
+      item.setAttribute('aria-selected', String(active));
+    });
+  }
+
+  function closeSearchTab(focusPrevious = true) {
+    clearTimeout(_searchTimer);
+    lastSearchBuffer = null;
+    searchInput.value = '';
+    exitSearchView(focusPrevious);
+    renderTabStrip();
   }
 
   // Dropping past the last tab (empty strip space) moves the dragged tab to
@@ -5446,6 +5495,7 @@ type OpenFileOptions = { restoringLastView?: boolean; pinned?: boolean };
       path: which === 'editor' ? currentPath : null,
     });
     syncReturnToTabButton();
+    syncTabStripActive();
     if (which === 'editor') {
       previewScheduler.flush();
       if (focus) setTimeout(() => mdEditor.focus(), 0);
@@ -5630,10 +5680,12 @@ type OpenFileOptions = { restoringLastView?: boolean; pinned?: boolean };
   }
 
   function renderSearchResults(results: any, query: any) {
+    const sameQuery = lastSearchBuffer?.query === query;
     lastSearchBuffer = { query, results };
-    searchSelectedIndex = 0;
+    if (!sameQuery) searchSelectedIndex = 0;
     searchTypedCode = "";
-    renderSearchResultsInto(searchHeading, searchGrid, results, query, esc, (result, event) => openFile(result.name, result.notesRelPath, { pinned: isPinnedClick(event) }));
+    const hadTab = !!lastSearchBuffer;
+    renderSearchResultsInto(searchHeading, searchGrid, results, query, esc, (result, event) => void openSearchResult(result, event));
     const jumpCodes = tabJumpCodes(results.length);
     searchGrid.querySelectorAll<HTMLElement>('.search-result-card').forEach((card, index) => {
       const result = results[index];
@@ -5650,6 +5702,7 @@ type OpenFileOptions = { restoringLastView?: boolean; pinned?: boolean };
       if (result && findTabByPath(result.notesRelPath)) card.classList.add('already-open');
     });
     updateSearchResultSelection();
+    if (!hadTab || !sameQuery) renderTabStrip();
   }
 
   function searchResultCards() {
@@ -5669,8 +5722,20 @@ type OpenFileOptions = { restoringLastView?: boolean; pinned?: boolean };
 
   function openSelectedSearchResult(event?: { ctrlKey?: boolean; metaKey?: boolean }) {
     const result = lastSearchBuffer?.results?.[searchSelectedIndex];
-    if (!result) return;
-    openFile(result.name, result.notesRelPath, { pinned: isPinnedClick(event) });
+    if (result) void openSearchResult(result, event);
+  }
+
+  // Every result opens in its own kept tab (or switches to it if already
+  // open), so several results can be opened one after another from the Search
+  // tab. Ctrl+click / Ctrl+Enter opens it but stays on the results.
+  async function openSearchResult(result: any, event?: { ctrlKey?: boolean; metaKey?: boolean } | null) {
+    const index = lastSearchBuffer?.results.indexOf(result) ?? -1;
+    if (index >= 0) searchSelectedIndex = index;
+    const opened = await openFile(result.name, result.notesRelPath, { pinned: true });
+    if (opened && isPinnedClick(event) && lastSearchBuffer) {
+      renderSearchResults(lastSearchBuffer.results, lastSearchBuffer.query);
+      enterSearchView();
+    }
   }
 
   // Entering/exiting search preserves whatever was showing underneath (the
@@ -5700,7 +5765,8 @@ type OpenFileOptions = { restoringLastView?: boolean; pinned?: boolean };
     _searchTimer = setTimeout(async () => {
       const query = searchInput.value.trim();
       if (query.length < 3) {
-        exitSearchView(false);
+        if (!query && lastSearchBuffer) closeSearchTab(false);
+        else exitSearchView(false);
         return;
       }
       try {
@@ -7686,10 +7752,7 @@ type OpenFileOptions = { restoringLastView?: boolean; pinned?: boolean };
   searchInput.addEventListener('input', onSearchInput);
   searchInput.addEventListener('keydown', (e: any) => {
     if (e.key === 'Escape') {
-      clearTimeout(_searchTimer);
-      lastSearchBuffer = null;
-      searchInput.value = '';
-      exitSearchView();
+      closeSearchTab();
       searchInput.blur();
     }
     if (e.key === 'Enter') {
@@ -7708,10 +7771,7 @@ type OpenFileOptions = { restoringLastView?: boolean; pinned?: boolean };
     }
   });
   btnSearchClear.addEventListener('click', () => {
-    clearTimeout(_searchTimer);
-    lastSearchBuffer = null;
-    searchInput.value = '';
-    exitSearchView(false);
+    closeSearchTab(false);
     searchInput.focus();
   });
   searchInput.addEventListener('focus', () => {
@@ -8451,9 +8511,6 @@ type OpenFileOptions = { restoringLastView?: boolean; pinned?: boolean };
       }
       if (!searchView.classList.contains('hidden') && document.activeElement !== searchInput) {
         e.preventDefault();
-        clearTimeout(_searchTimer);
-        lastSearchBuffer = null;
-        searchInput.value = '';
         exitSearchView();
         return;
       }

@@ -386,14 +386,22 @@ The filename prompt is 60% of the current application width and selects the gene
 
 ## Search Results
 
+Search results open in their own **Search tab**, first in the tab strip, labelled
+with the query and the number of results. Each result opens in its own tab, or
+switches to it if it is already open, so you can click back to the Search tab and
+open the next result without losing your place. **Ctrl+click** (or **Ctrl+Enter**)
+opens a result but stays on the results. Close the Search tab with its **×**, the
+search box's clear button, or **Escape** in the search box.
+
 Workspace search results are keyboard-friendly:
 
 | Key | Action |
 |---|---|
 | `J` / `↓` | Move to the next result |
 | `K` / `↑` | Move to the previous result |
-| `Enter` | Open the selected result |
-| `Escape` | Exit search results and return to the previous view |
+| `Enter` | Open the selected result in its own tab |
+| `Ctrl+Enter` | Open it but stay on the results |
+| `Escape` | Return to the previous view (the Search tab stays) |
 | Displayed one- or two-letter code | Jump directly to that result, using the same instant code system as the tab/task switchers |
 
 Search results also mark notes already open in tabs. Focusing the search box restores the last buffered result set when one exists.

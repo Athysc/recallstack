@@ -399,4 +399,8 @@ _Update at the end of each phase: what's done, what's half-done, gotchas._
   folder); folder-page / tree "New note" → `createNoteHere()` (no picker, no name modal; Ctrl+N
   keeps the picker); `.sb-nav` moved inside `.sb-scroll` so views + Outputs tree + Starred +
   Folders + Recent scroll as one; `.file-ext` is a `--blue` chip.
+- Search tab (done): `searchTabItem()` renders a strip entry while `lastSearchBuffer` is set
+  (not part of `tabs`, so Ctrl+1–9 and the editor document are untouched); `showView` calls
+  `syncTabStripActive()`; results open via `openSearchResult()` as kept tabs (Ctrl = stay on
+  results); `closeSearchTab()` clears query + buffer. Phase 6 can restyle `#search-view` as a page.
 - Next: Phase 5b (tasks board with drag-and-drop status changes, task filters).

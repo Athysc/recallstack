@@ -41,6 +41,25 @@ export default async function smoke(page) {
       if (info.modal || !info.editor || info.focus !== "title-input") throw new Error("new note: " + JSON.stringify(info));
       await page.shot("03d-new-note");
     }],
+    ["03e-search-tab", async () => {
+      await page.eval(() => document.getElementById("search-input").focus());
+      await page.type("step");
+      await page.waitFor(".tab-strip-item.search-tab.active");
+      const before = await page.eval(() => document.querySelectorAll(".tab-strip-item:not(.search-tab)").length);
+      const cards = await page.eval(() => document.querySelectorAll("#search-grid .search-result-card").length);
+      if (cards < 2) throw new Error("expected 2+ search results, got " + cards);
+      await page.click("#search-grid .search-result-card:nth-of-type(1)", { wait: 700 });
+      if (await page.eval(() => document.querySelector(".tab-strip-item.search-tab")?.classList.contains("active"))) throw new Error("search tab still active after opening a result");
+      await page.click(".tab-strip-item.search-tab", { wait: 400 });
+      if (await page.eval(() => document.getElementById("search-view").classList.contains("hidden"))) throw new Error("search tab did not show results");
+      await page.click("#search-grid .search-result-card:nth-of-type(2)", { wait: 700 });
+      const after = await page.eval(() => document.querySelectorAll(".tab-strip-item:not(.search-tab)").length);
+      if (after !== before + 2) throw new Error(`expected 2 new tabs, ${before} -> ${after}`);
+      await page.click(".tab-strip-item.search-tab", { wait: 400 });
+      await page.shot("03e-search-results");
+      await page.click(".tab-strip-item.search-tab .tab-close-btn", { wait: 300 });
+      if (await page.eval(() => !!document.querySelector(".tab-strip-item.search-tab"))) throw new Error("search tab did not close");
+    }],
     ["04-workspace-menu", async () => { await page.key("Escape"); await page.click("#sb-workspace"); }],
     ["05-folder-menu", async () => { await page.key("Escape"); await page.click('#sb-tree .tree-row[data-key="Projects"] [data-tree-act="menu"]'); if (!await page.eval(() => !!document.querySelector(".ui-menu"))) throw new Error("folder menu did not open"); }],
     ["06-tasks", async () => {

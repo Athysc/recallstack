@@ -28,6 +28,13 @@ grouped by status and colored by priority, and each row keeps its **→ Working*
 **← Task**, **Archive** or **Restore** button. Working now sits above Tasks in
 the sidebar.
 
+### Search results in their own tab
+
+Search results now open in a **Search tab** at the start of the tab strip. Each
+result opens in its own tab (or switches to it if already open), so you can go
+back to the Search tab and work through several results. Ctrl+click opens a
+result without leaving the results.
+
 ### Faster folders and new notes
 
 - Clicking a top-level folder opens its first subfolder, like Outputs.
