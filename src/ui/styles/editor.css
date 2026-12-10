@@ -30,6 +30,8 @@
     scrollbar-width: thin;
   }
   .tab-strip.hidden { display: none; }
+  /* Settings → Tab Bar: wrap (default) grows the strip a row at a time. */
+  .tab-strip.wrap { flex-wrap: wrap; overflow-x: visible; row-gap: 0; }
   /* Always-visible strip: hold a tab's height even when empty so the layout
      doesn't jump as the first tab opens or the last one closes. */
   .tab-strip { min-height: 32px; }

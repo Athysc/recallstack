@@ -29,6 +29,15 @@ grouped by status and colored by priority, and each row keeps its **→ Working*
 **← Task**, **Archive** or **Restore** button. Working now sits above Tasks in
 the sidebar.
 
+### Tab bar wraps; clearer status bar
+
+- The tab bar now wraps onto extra rows instead of scrolling; **Settings →
+  Tab Bar** switches back to a single scrolling row.
+- The status bar is taller so the zoom control is no longer clipped, and each
+  library dot is labelled (Markdown, Syntax, Syntax+, Mermaid, SQLite).
+- Duplicates always take the next number after the highest existing copy
+  (`abc (7).md` → `abc (8).md`), never reusing a gap.
+
 ### Duplicate any open file
 
 The Copy button (and **Duplicate File** in the command palette) now works for

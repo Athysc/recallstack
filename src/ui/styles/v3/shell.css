@@ -104,7 +104,7 @@
 
 /* ── Status bar ──────────────────────────────────────────────────────────── */
 .statusbar {
-  display: flex; align-items: center; gap: 12px; height: 24px; padding: 0 10px 0 14px; min-width: 0;
+  display: flex; align-items: center; gap: 12px; height: 30px; padding: 0 10px 0 14px; min-width: 0;
   border-top: 1px solid var(--line); background: var(--bg-sunk); color: var(--text-3); font: 11.5px var(--font-ui);
 }
 .st-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -112,10 +112,12 @@
 .statusbar button.st-item:hover { color: var(--text); }
 .statusbar kbd { font-size: 9.5px; padding: 1px 4px; }
 .st-deps { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.dep-status-list { display: flex; align-items: center; gap: 2px; }
-.dep-chip { display: inline-grid; place-items: center; width: 14px; height: 14px; cursor: help; }
-.dep-chip-name, .dep-source-text { display: none; }
-.dep-state-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-3); }
+.dep-status-list { display: flex; align-items: center; gap: 10px; }
+.dep-chip { display: inline-flex; align-items: center; gap: 5px; height: 18px; cursor: help; white-space: nowrap; }
+.dep-chip-name { font-size: 11px; color: var(--text-3); }
+.dep-chip[data-state="missing"] .dep-chip-name { color: var(--red); }
+.dep-source-text { display: none; }
+.dep-state-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--text-3); }
 .dep-chip[data-state="loaded"] .dep-state-dot { background: var(--green); }
 .dep-chip[data-state="loading"] .dep-state-dot { background: var(--yellow); }
 .dep-chip[data-state="lazy"] .dep-state-dot { background: var(--blue); opacity: .7; }
@@ -123,7 +125,7 @@
 .dep-status-error-line { color: var(--red); max-width: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dep-status-error-line:empty { display: none; }
 .content-zoom-control select {
-  height: 18px; padding: 0 2px; border: 0; border-radius: 4px; background: transparent; color: var(--text-3); font: inherit; cursor: pointer;
+  height: 22px; padding: 0 4px; border: 0; border-radius: 4px; background: transparent; color: var(--text-3); font: inherit; line-height: 20px; cursor: pointer;
 }
 .content-zoom-control select:hover { color: var(--text); background: var(--surface); }
 

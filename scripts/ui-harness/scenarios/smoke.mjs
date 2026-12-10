@@ -136,7 +136,24 @@ export default async function smoke(page) {
       const copy = await page.eval(() => document.querySelector(".tab-strip-item.active .tab-title")?.textContent);
       if (copy !== "summary (2)") throw new Error("outputs duplicate: " + copy);
     }],
-    ["09-narrow", async () => { await page.resize(720, 800); }],
+    ["09-narrow", async () => {
+      await page.resize(720, 800);
+      await new Promise(r => setTimeout(r, 300));
+      const info = await page.eval(() => {
+        const strip = document.getElementById("tab-strip");
+        const tops = new Set([...strip.querySelectorAll(".tab-strip-item")].map(t => Math.round(t.getBoundingClientRect().top)));
+        const bar = document.getElementById("statusbar").getBoundingClientRect();
+        const zoom = document.getElementById("content-zoom-select").getBoundingClientRect();
+        const labels = [...document.querySelectorAll(".dep-chip-name")].filter(e => e.offsetWidth > 0).map(e => e.textContent);
+        const btn = document.getElementById("btn-tab-bar-mode");
+        btn.click();
+        const scrollMode = getComputedStyle(strip).flexWrap;
+        btn.click();
+        return { rows: tops.size, wrap: getComputedStyle(strip).flexWrap, scrollMode, zoomFits: zoom.top >= bar.top && zoom.bottom <= bar.bottom, barH: bar.height, labels };
+      });
+      if (info.wrap !== "wrap" || info.scrollMode !== "nowrap" || info.rows < 2) throw new Error("tab bar: " + JSON.stringify(info));
+      if (!info.zoomFits || !info.labels.includes("Markdown")) throw new Error("status bar: " + JSON.stringify(info));
+    }],
     ["10-light-theme", async () => {
       await page.resize(1440, 900);
       await page.eval(() => { const select = document.getElementById("theme-select"); select.value = "catppuccin-latte"; select.dispatchEvent(new Event("change", { bubbles: true })); });

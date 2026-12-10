@@ -77,7 +77,7 @@
   </aside>
   <main>
     <!-- Open-file tabs: outside #editor-view so they stay visible on list/search/calendar views -->
-    <div id="tab-strip" class="tab-strip" role="tablist" aria-label="Open files"></div>
+    <div id="tab-strip" class="tab-strip wrap" role="tablist" aria-label="Open files"></div>
     <!-- File list -->
     <div id="file-list-view">
       <div class="list-header">
@@ -338,6 +338,10 @@
       <button class="btn-icon settings-tile" id="btn-word-wrap" title="Word Wrapping: Off">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 10 21 10"/><path d="M3 10h11a4 4 0 0 1 0 8h-1"/><polyline points="13 15 10 18 13 21"/></svg>
         <span class="settings-tile-title">Word Wrapping</span><span class="settings-tile-description">Wrap long editor lines</span>
+      </button>
+      <button class="btn-icon settings-tile" id="btn-tab-bar-mode" title="Tab bar: wrap onto more rows" aria-pressed="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7" height="5" rx="1"/><rect x="12" y="4" width="9" height="5" rx="1"/><rect x="3" y="12" width="9" height="5" rx="1"/></svg>
+        <span class="settings-tile-title">Tab Bar</span><span class="settings-tile-description" id="tab-bar-mode-desc">Wrap onto more rows</span>
       </button>
       <button class="btn-icon settings-tile" id="btn-cursor-pos" title="Load Position: First Line">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="20" y2="4"/><line x1="12" y1="4" x2="12" y2="17"/><polyline points="7 9 12 4 17 9"/></svg>

@@ -268,11 +268,12 @@ A compact **Libraries** bar appears along the bottom of the app after a workspac
 - **Markdown** — markdown rendering
 - **Syntax** — common syntax highlighting
 - **Syntax+** — lazy-loaded extended syntax support
-- **Diagrams** — Mermaid diagram rendering
+- **Mermaid** — Mermaid diagram rendering
 - **SQLite** — native SQLite/index support
 
-Each chip shows its source, such as **`(local)`** for bundled rendering
-libraries or **`(native)`** for the Rust SQLite index:
+Each one is a colored dot followed by its name in the status bar; hover it for
+its source (**local** for bundled libraries, **native** for the Rust SQLite
+index) and details:
 
 - Green means the library is loaded and ready.
 - Yellow means it is still loading.
@@ -442,7 +443,7 @@ RecallStack saves your work automatically — in most situations you never need 
 | Book/link icon | — | Copy a RecallStack markdown link to the selected file. Paste it into another note; when rendered in RecallStack preview, clicking it opens that file inside the app |
 | **Save** | `Ctrl+S` | Save current content immediately. Required for title changes; otherwise auto-save handles content updates |
 | Task icon | — | Convert note → task (moves to `tasks/` folder) |
-| Copy icon *(Duplicate File in the palette)* | — | Save, then duplicate the open file beside it as `Name (2).ext`, `Name (3).ext`, … using the first free number; duplicating a copy numbers from the same base (`abc (2).md` → `abc (3).md`). Works for notes, tasks, working tasks, journals, Outputs files and desktop temporary files; the copy opens in its own tab |
+| Copy icon *(Duplicate File in the palette)* | — | Save, then duplicate the open file beside it as `Name (N).ext`, always one past the highest existing copy number (gaps are never reused); duplicating a copy numbers from the same base (`abc (2).md` → `abc (3).md`). Works for notes, tasks, working tasks, journals, Outputs files and desktop temporary files; the copy opens in its own tab |
 | Move icon | — | Move file to a different folder or to a top-level folder **root** destination |
 | Archive icon | — | Move file to `archived/` subfolder; hidden for root-level notes |
 | Restore icon | — | Move archived file back to active folder |
@@ -489,6 +490,7 @@ A note opens showing only the rendered **Preview** (full width). Behind it is a 
 RecallStack keeps a single shared editor and preview pane, but a **tab strip** above the editor toolbar lets you keep several files open at once and switch between them without losing your place.
 
 - Each open file gets a tab showing its title (long titles are truncated with an ellipsis) and a **×** close button
+- By default the tab bar **wraps** onto extra rows as tabs are added, growing and shrinking with the number and width of tabs. **Settings → Tab Bar** switches it to a single row that **scrolls** sideways instead
 - A small dot appears on a tab with unsaved changes
 - Click a tab to activate it — the shared editor and preview swap to that file
 - The active tab's title is bold and uses a contrast-adjusted theme accent so it remains distinct in light and dark themes

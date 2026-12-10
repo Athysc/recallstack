@@ -135,12 +135,12 @@ export async function uniqueFilenameInDir(
   dirHandle: FileSystemDirectoryHandle,
   filename: string,
 ): Promise<string> {
-  const filenames = new Set<string>();
+  const filenames: string[] = [];
   for await (const entry of (dirHandle as IterableDirectoryHandle).values()) {
-    if (entry.kind === "file") filenames.add(entry.name.toLowerCase());
+    if (entry.kind === "file") filenames.push(entry.name);
   }
-  if (!filenames.has(filename.toLowerCase())) return filename;
-  return nextDuplicateFilename(filename, candidate => filenames.has(candidate.toLowerCase()));
+  if (!filenames.some(name => name.toLowerCase() === filename.toLowerCase())) return filename;
+  return nextDuplicateFilename(filename, filenames);
 }
 
 export interface MarkdownFilesystemOptions {

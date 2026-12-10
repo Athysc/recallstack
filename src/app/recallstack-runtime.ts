@@ -3968,7 +3968,7 @@ type OpenFileOptions = { restoringLastView?: boolean; pinned?: boolean };
       const movingTaskAsNote = isCurrentTaskFile() && moveAsNonTaskInput.checked;
       let finalFilename = movingTaskAsNote ? regularNoteFilename(filename) : filename;
       if (await fileExistsInDir(destDir, finalFilename)) {
-        finalFilename = await nextDuplicateFilename(finalFilename, candidate => fileExistsInDir(destDir, candidate));
+        finalFilename = nextDuplicateFilename(finalFilename, (await listAllFiles(destDir)).map(f => f.name));
       }
       const finalPath = [...destParts, finalFilename].join('/');
       const content = mdEditor.value;
@@ -4027,7 +4027,7 @@ type OpenFileOptions = { restoringLastView?: boolean; pinned?: boolean };
 
   // Duplicate whatever document is open (workspace note, task, working task,
   // journal, Outputs file or desktop external file) next to the original, as
-  // "name (2).ext", "name (3).ext", … (the first free number; duplicating a
+  // "name (N).ext", one past the highest existing copy number (duplicating a
   // copy numbers from the same base). The copy opens in its own kept tab.
   async function makeCopy() {
     if (!currentPath || isNew) return;
@@ -4039,7 +4039,7 @@ type OpenFileOptions = { restoringLastView?: boolean; pinned?: boolean };
 
       if (isOutputsFile) {
         const dir = currentOutputsDirFh!;
-        const copyFilename = await nextDuplicateFilename(origFilename, name => fileExistsInDir(dir, name));
+        const copyFilename = nextDuplicateFilename(origFilename, (await listAllFiles(dir)).map(f => f.name));
         const handle = await dir.getFileHandle(copyFilename, { create: true });
         const writable = await (handle as any).createWritable();
         await writable.write(content);
@@ -4051,14 +4051,14 @@ type OpenFileOptions = { restoringLastView?: boolean; pinned?: boolean };
         if (!native?.active || !currentExternalPath) { toast('Copies of browser-picked files are not supported', 'error'); return; }
         const cut = Math.max(currentExternalPath.lastIndexOf('/'), currentExternalPath.lastIndexOf('\\'));
         const folder = currentExternalPath.slice(0, cut + 1);
-        const exists = async (name: string) => { try { await native.externalStat(folder + name); return true; } catch { return false; } };
-        const copyFilename = await nextDuplicateFilename(origFilename, exists);
+        const siblings = await listAllFiles(native.externalDirectoryHandle(folder.replace(/[\\/]$/, '')));
+        const copyFilename = nextDuplicateFilename(origFilename, siblings.map(f => f.name));
         await native.externalWriteText(folder + copyFilename, content);
         await openExternalFileInTab({ key: folder + copyFilename, name: copyFilename, nativePath: folder + copyFilename, browserHandle: null }, true);
       } else {
         const folderParts = currentPath.split('/').slice(0, -1);
         const dirHandle = await dirHandleForParts(folderParts);
-        const copyFilename = await nextDuplicateFilename(origFilename, candidate => fileExistsInDir(dirHandle, candidate));
+        const copyFilename = nextDuplicateFilename(origFilename, (await listAllFiles(dirHandle)).map(f => f.name));
         const copyRelPath = [...folderParts, copyFilename].join('/');
         await writeMdFile(copyRelPath, content);
         updateSearchIndex(copyRelPath, content);
@@ -4145,7 +4145,7 @@ type OpenFileOptions = { restoringLastView?: boolean; pinned?: boolean };
     const filename = sourcePath.split('/').at(-1)!;
     const desiredFilename = buildTaskFilename(stripDocumentExtension(filename), { priority: 'normal' });
     const finalFilename = await fileExistsInDir(tasksHandle, desiredFilename)
-      ? await nextDuplicateFilename(desiredFilename, candidate => fileExistsInDir(tasksHandle, candidate))
+      ? nextDuplicateFilename(desiredFilename, (await listAllFiles(tasksHandle)).map(f => f.name))
       : desiredFilename;
     const finalRelPath = TASKS_ROOT + '/' + finalFilename;
 
@@ -9097,6 +9097,24 @@ type OpenFileOptions = { restoringLastView?: boolean; pinned?: boolean };
     }
   }
   applyWordWrap();
+
+  // Settings → Tab Bar: wrap tabs onto extra rows (default) or scroll one row.
+  const TAB_BAR_MODE_KEY = 'recallstack-tab-bar-mode';
+  const btnTabBarMode = $id('btn-tab-bar-mode');
+  function applyTabBarMode() {
+    const wrap = localStorage.getItem(TAB_BAR_MODE_KEY) !== 'scroll';
+    tabStripEl.classList.toggle('wrap', wrap);
+    btnTabBarMode.setAttribute('aria-pressed', String(wrap));
+    btnTabBarMode.classList.toggle('wrap-active', wrap);
+    btnTabBarMode.title = wrap ? 'Tab bar: wrap onto more rows (click to scroll)' : 'Tab bar: scroll in one row (click to wrap)';
+    $id('tab-bar-mode-desc').textContent = wrap ? 'Wrap onto more rows' : 'Scroll in one row';
+  }
+  applyTabBarMode();
+  btnTabBarMode.addEventListener('click', () => {
+    const wrap = localStorage.getItem(TAB_BAR_MODE_KEY) !== 'scroll';
+    localStorage.setItem(TAB_BAR_MODE_KEY, wrap ? 'scroll' : 'wrap');
+    applyTabBarMode();
+  });
 
   btnWordWrap.addEventListener('click', () => {
     wordWrapOn = !wordWrapOn;
