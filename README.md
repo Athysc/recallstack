@@ -2,11 +2,23 @@
 
 The Tauri 2 desktop port of RecallStack. Markdown files under `Data/` remain canonical. `DB/index.db` is a native SQLite FTS5 index that can always be rebuilt.
 
-## Recent changes (2026-08-08)
+## Version 3.0 (2026-12-10)
 
-- Added a multi-file tab strip above the editor, with drag-to-reorder, a dirty-state indicator, and a close button per tab.
-- Added a "Waiting" task status alongside QA, Deployment, and Deployed.
-- Fixed a macOS-only release build failure caused by an upstream `zune-jpeg` compiler incompatibility that was breaking the reviewed release workflow.
+Version 3 rebuilds the interface around a single sidebar:
+
+- **Sidebar**: Today, Working, Tasks, Calendar and Outputs (with a three-level
+  folder tree), then Starred documents, the Folders tree and Recent documents.
+  It collapses to an icon rail with `Ctrl+\`.
+- **Folder pages** replace the file grid and listing popups for folders, Tasks
+  and Working: filter, sort, Archived toggle, list or cards.
+- **Search Results (N)** tab; each result opens in its own tab.
+- **Duplicate** any open file as `name (N).ext`, one past the highest copy.
+- **Tab bar** wraps onto extra rows by default (Settings → Tab Bar).
+- **Themes**: Mocha Dark and Mocha Light built in; 10 **Additional** themes in
+  `theme-pack.json`, including four new whimsical palettes.
+- Smaller start-up bundle (initial JavaScript about 366 KB).
+
+See `portable/changes.md` for the full list and `HowToUse.md` for a quick tour.
 
 ## Development
 

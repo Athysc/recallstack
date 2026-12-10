@@ -2,7 +2,7 @@
 
 A portable Tauri 2 desktop Personal Knowledge Management (PKM) app for notes, tasks, and journaling. Markdown remains in the workspace you select; no installation is required on Windows or Linux.
 
-Current application version: **2.0**.
+Current application version: **3.0**.
 
 ---
 
@@ -30,7 +30,7 @@ workspace-root/
 
 ### Extra Data Folder
 
-**Settings → Extra Data Folder** points RecallStack at any directory on disk outside the workspace `Data/` tree. It appears in the workspace switcher **after the `Data/` workspaces, immediately before the `sys` workspace** (or last, when no System folder is set), and works like one: its subfolders are Nav Row 1, its sub-subfolders are Nav Row 2, and browsing, opening, editing, creating, renaming, moving, archiving, and deleting all behave normally (deletes go to the OS trash). Its `assets/` images render in the preview. The choice persists across sessions and workspace switches. **Clear** removes it and switches back to a `Data/` workspace.
+**Settings → Extra Data Folder** points RecallStack at any directory on disk outside the workspace `Data/` tree. It appears in the workspace switcher **after the `Data/` workspaces, immediately before the `sys` workspace** (or last, when no System folder is set), and works like one: its folders and subfolders appear in the Folders tree, and browsing, opening, editing, creating, renaming, moving, archiving, and deleting all behave normally (deletes go to the OS trash). Its `assets/` images render in the preview. The choice persists across sessions and workspace switches. **Clear** removes it and switches back to a `Data/` workspace.
 
 **Limitations**
 
@@ -43,7 +43,7 @@ workspace-root/
 
 **Settings → System folder** points RecallStack at the one directory on disk that contains the managed system folders — `ai-team`, `openbrain`, `ai-team-shared`, and `openbrain-shared`. (This replaces the old **System Folders** show/hide tile; RecallStack no longer looks for those folders in the workspace root.)
 
-When a System folder is set, a **`sys` workspace appears last** in the workspace switcher. Its top-level folders (Nav Row 1) are whichever of the four managed folders actually exist inside it. Like the Extra Data Folder, every read/write routes through the external filesystem bridge, so browse / open / edit / create / rename / move / archive / delete all work.
+When a System folder is set, a **`sys` workspace appears last** in the workspace switcher. Its top-level folders are whichever of the four managed folders actually exist inside it. Like the Extra Data Folder, every read/write routes through the external filesystem bridge, so browse / open / edit / create / rename / move / archive / delete all work.
 
 **Limitations**
 
@@ -237,33 +237,54 @@ Results are written to `performance-results/windows.json` or `performance-result
 
 ---
 
-## Top Bar
+## Sidebar
+
+Everything lives in one sidebar on the left. **Ctrl + \\** collapses it to an
+icon rail and back. Below the search box, the whole sidebar scrolls as one.
 
 | Control | Description |
 |---|---|
-| Pencil icon (app title) | Click to rename the app title — saved in your local application preferences |
-| Workspace chips | Switch between multiple workspaces; each has its own theme |
+| App title + pencil | Click the pencil to rename the app title (saved in local preferences) |
 | Refresh icon | Reload workspace folders and files |
-| Outputs icon | Open the configured Outputs folder; the old top-level Outputs text button has been removed |
-| Calendar icon | Toggle calendar view |
-| Search box | Native full-text and structured search; hover for the supported filter list. Search results support `J/K`, arrow keys, `Enter`, `Escape`, and displayed one- or two-letter jump codes |
-| Settings icon | Opens layout/navigation preferences: the tile grid, theme selector, and the Extra Data Folder, Outputs folder, External theme file, and System folder path pickers |
-| Theme list | Choose from the built-in themes plus any from an external theme file; also reachable with `Ctrl+Shift+T` as a live-preview switcher |
-| Folder nav mode icon | Toggle Nav Row 1 between **buttons** and **dropdown** display; persists per workspace |
-| Subfolder nav mode icon | Toggle Nav Row 2 between **buttons** and **dropdown** display; persists per workspace |
-| Word wrap icon | Toggle word wrap on/off in the editor; persists globally |
-| Cursor position icon | Toggle where the cursor lands when opening a file — **First Line** (default) or **Last Line**; persists globally |
-| Collapse icon | Toggle whether collapsible preview sections are **expanded** (default) or **collapsed** by default on render; persists globally. Also immediately opens/closes all collapsible sections in the current preview |
-| Remote Images tile | Load `http(s)` images and media in the preview (**on** by default); turn off to block remote media for privacy. Persists globally |
-| Book icon | Markdown syntax reference |
-| Info icon | User guide |
-| Clock icon | What's New — change log for this version of RecallStack |
+| Sidebar icon | Collapse / expand the sidebar (`Ctrl+\`) |
+| Workspace switcher | The current workspace; click to switch. Each workspace keeps its own theme |
+| Search box | Native full-text and structured search; hover for the filter list. Results open in a **Search Results (N)** tab |
+| **+** beside search | New Note, Task or Working Task picker (`Ctrl+N`) |
+| **Today** | Open or focus today's Daily Journal (`Ctrl+J`) |
+| **Working** | The Working page (`Ctrl+W`) |
+| **Tasks** | The Tasks page (`Ctrl+T`) |
+| **Calendar** | Toggle the calendar view |
+| **Outputs** | The configured Outputs folder, with its folder tree up to three levels deep |
+| **Starred** | Documents you starred with the toolbar ★ button; drag to reorder |
+| **Folders** | The workspace folder tree; see **Navigation** below |
+| **Recent** | The last documents opened in the workspace: 5 by default, 0–20 via **Settings → Recent documents in the sidebar** |
+
+Buttons along the bottom of the sidebar:
+
+| Icon | Opens |
+|---|---|
+| Sliders | **Settings**: the tile grid (Word Wrapping, Tab Bar, Load Position, Preview Headings, Remote Images, Show Non-Markdown Files), the Recent count, the Extra Data Folder, Outputs folder, External theme file and System folder pickers, and the theme list |
+| Moon | Theme switcher with live preview (`Ctrl+Shift+T`) |
+| Document | Open / Import Files from outside the workspace |
+| Layers | Safety and workspace tools, plus **Switch Workspace**, **What's New**, **Markdown Reference** and the **User Guide** |
+| ⌘ | Command palette (`Ctrl+P`) |
+
+### Settings tiles
+
+| Tile | Effect |
+|---|---|
+| Word Wrapping | Wrap long editor lines; persists globally |
+| Tab Bar | **Wrap** tabs onto extra rows (default) or **scroll** them in one row |
+| Load Position | Where the cursor lands when opening a file: **First Line** (default) or **Last Line** |
+| Preview Headings | Collapsible preview sections start **expanded** (default) or **collapsed** |
+| Remote Images | Load `http(s)` images and media in the preview (on by default) |
+| Show Non-Markdown Files | List SQL, JSON, scripts and config files next to Markdown |
 
 ---
 
-## Library Status Bar
+## Status Bar
 
-A compact **Libraries** bar appears along the bottom of the app after a workspace is open. It shows the load state for the JavaScript libraries RecallStack depends on:
+The status bar along the bottom shows where you are (workspace › folder, Tasks, Outputs › folder…), the library status, the zoom control and a command-palette shortcut. The library status shows the load state of the JavaScript libraries RecallStack depends on:
 
 - **Markdown** — markdown rendering
 - **Syntax** — common syntax highlighting
@@ -305,44 +326,31 @@ are no longer included.
 
 ## Navigation
 
-### Nav Row 1 — Top-Level Folders
+### Folders
 
-Shows folders inside `Data/[workspace]/`.
+The **Folders** tree shows the folders inside `Data/[workspace]/` and their
+subfolders.
 
-| Control | Action |
+| Action | Result |
 |---|---|
-| **+** | Create a new top-level folder |
-| Pencil icon | Rename the currently selected folder; disabled when none is selected |
-| Daily Journal icon *(colored)* | Open or focus today’s pinned Daily Journal tab (`Ctrl+J`) |
-| Working *(sidebar, above Tasks)* | Show the Working page (`Ctrl+W`) |
-| Tasks *(sidebar)* | Show the Tasks page (`Ctrl+T`) |
-| Folders in the sidebar | Open the folder page: notes (subfolders list nested notes too), filter, sort, Archived toggle, list/cards layout (`Ctrl+L` focuses the filter) |
-| Starred *(sidebar)* | Documents you starred with the toolbar ★ button; drag to reorder |
-| Recent *(sidebar)* | The last documents opened in the workspace: 5 by default, 0–20 via **Settings → Recent documents in the sidebar** |
-| Folder buttons *(default)* | Select a folder; one button per folder |
-| Folder dropdown *(combo mode)* | Single dropdown spanning the full row; switch folders by selecting from it |
+| Click a top-level folder | Expands it and opens its **first subfolder's** folder page (a folder without subfolders opens its own page) |
+| Click a subfolder | Opens its folder page |
+| Twisty (›) | Expand or collapse without opening |
+| Hover **+** | Create a new note in that folder immediately |
+| Hover **⋯** or right-click | Folder menu: Open, New note here, New subfolder, Rename…, Show archived files, Find orphan assets, Show in file manager |
+| Folder icon beside **Folders** | Create a new top-level folder |
+| Arrow keys / Enter | Move through the tree, expand / collapse, open |
 
-Switch between modes with the **Folder nav mode** icon in the top bar. The choice is remembered per workspace.
+A **folder page** lists the folder's notes (a subfolder includes nested notes)
+with breadcrumbs, a filter (`Ctrl+L`), **Last modified / A–Z** sort, an
+**Archived** toggle and a list or cards layout. The top-level folder's own page,
+reached through its breadcrumb, shows the notes saved directly in it plus
+subfolder chips. **New note** creates a dated note in the folder and selects its
+title for renaming. Each row can be starred or archived / restored.
 
-### Nav Row 2 — Subfolders
-
-Appears after selecting a top-level folder.
-
-| Control | Action |
-|---|---|
-| **+** | Create a subfolder |
-| Pencil icon | Rename the currently selected subfolder; disabled when none is selected |
-| Archive icon | Toggle archive mode — shows the `archived/` subfolder |
-| Broken-link icon | Find orphaned assets (unreferenced files in `assets/`) |
-| **root** button | Shows markdown files directly inside the selected top-level folder, not inside any subfolder |
-| Subfolder buttons *(default)* | One button per regular subfolder |
-| Subfolder dropdown *(combo mode)* | Single dropdown for regular subfolders |
-
-Switch between modes with the **Subfolder nav mode** icon in the top bar. The choice is remembered per workspace.
-
-The special **root** button is shown for every top-level folder. It is not a real subfolder; it represents files saved directly in the selected top-level folder. New notes created while **root** is selected are saved directly there. Root notes cannot be archived, so the archive controls are hidden while root is active.
-
-Workspace-level `tasks/` and `dailylogs/` are system folders. They are managed by the Tasks and Daily Journal icon buttons instead of Nav Row 2.
+Workspace-level `tasks/` and `dailylogs/` are system folders. They are reached
+through **Tasks**, **Working** and **Today** instead of the folder tree, and
+folders named `assets` or `archived` are never shown as folders.
 
 #### Rename Behaviour
 
@@ -683,8 +691,8 @@ workspace; **Esc** reverts to the theme you started on. The Theme list in
 **Settings → External theme file** points RecallStack at a JSON file of extra
 themes that are merged with the built-ins. The choice persists across restarts.
 One file can define multiple themes; any theme whose `id` collides with a
-built-in one is skipped. **Use theme pack** loads the bundled `theme-pack.json`
-(29 extra themes) without picking a file. The format matches `theme-pack.json`:
+built-in one is skipped. **Use Additional themes** loads the bundled `theme-pack.json`
+(10 Additional themes) without picking a file. The format matches `theme-pack.json`:
 a `themes` array (or a bare array), each entry with
 `id`, `name`, `group`, `mode` (`"light"` / `"dark"`), and a `variables` map of
 the required `--base` … `--pink` six-digit hex colors. `docs/themes.md` has the
@@ -1094,7 +1102,7 @@ Drag and drop or paste files directly into the editor:
 
 ### Orphan Asset Cleanup
 
-In Nav Row 2, click the **broken-link icon** to scan `assets/` for files not referenced in any note. You can preview images and delete unused files from there.
+Choose **Find orphan assets** from a folder's **⋯** menu (or the command palette) to scan `assets/` for files not referenced in any note. You can preview images and delete unused files from there.
 
 ---
 
@@ -1129,10 +1137,10 @@ Toggle which dot types are shown with the checkboxes in the filter row: **Starte
 ## Archive
 
 1. Open a note and click the **archive icon** in the editor toolbar → moves file to `archived/`
-2. In Nav Row 2, click the **archive toggle** to browse archived files in the current folder
+2. Turn on **Archived** on the folder page (or choose **Show archived files** from the folder's **⋯** menu) to browse archived files
 3. While viewing an archived file, click **Restore** in the toolbar to move it back to the active folder
 
-Root-level notes are not archived. When **root** is selected, both the editor archive button and the Nav Row 2 archive toggle are hidden.
+Root-level notes are not archived. For notes saved directly in a top-level folder, the editor archive button is hidden.
 
 ---
 
@@ -1172,20 +1180,19 @@ Click **Tasks** in the sidebar, or press **Ctrl+T**, to see tasks from the share
 Theme preference is saved **per workspace**. Two themes are built in: **Mocha Dark**
 *(default)* and **Mocha Light** ☀, based on the Catppuccin Mocha and Latte palettes.
 
-**Theme pack**: 29 more themes ship in `theme-pack.json`. Turn them on with
-**Settings → External theme file → Use theme pack**:
+**Additional themes**: 10 more themes ship in `theme-pack.json`. Turn them on with
+**Settings → External theme file → Use Additional themes**:
 
-**Blazory**: Vapor, Vapor Mist ☀, Superhero, Superhero Mist ☀, Minty ☀, Minty Fog.
+- **Moonlit Orchard**: plum night sky with lilac, peach and candy-pink accents.
+- **Firefly Lagoon**: deep teal water with glowing lime, aqua and gold.
+- **Cotton Candy Sky** ☀: soft pink-cream with berry, violet and sky-blue accents.
+- **Lemon Sorbet Meadow** ☀: warm lemon-cream with meadow green, teal and plum.
+- Vapor, Vapor Mist ☀, Superhero, Superhero Mist ☀, Minty ☀, Minty Fog.
 
-**Omarchy**: Tokyo Night, Nord, Gruvbox, Everforest, Kanagawa, Rose Pine ☀,
-Flexoki Light ☀, Ethereal, Ristretto, Osaka Jade, Lupine ☀, Matte Black, Miasma,
-Lumon, Hackerman, Last Horizon, Retro 82, Solitude, Vantablack, White ☀,
-Emerald Dream, Supergirl, Wonder Woman.
-
-Every palette uses **a distinct colour for each colour role**: the background ladder
-is a strict light-to-dark ramp and the nine accents are all mutually distinct.
-Monochrome sources (Vantablack, White, Solitude) still get nine faint accent tints
-so priorities, links and task states stay readable.
+The first four are tuned to be gentle on the eyes: body text is at least 12:1
+contrast against the background and every accent at least 4.5:1, and no colour
+repeats anywhere within them. Every palette uses **a distinct colour for each
+colour role**, so priorities, links and task states stay distinguishable.
 
 ### Adding your own themes
 
@@ -1193,9 +1200,9 @@ Add themes on top of the built-ins in two ways:
 
 - **`theme.json`**: put a JSON theme file beside the RecallStack executable (or at
   `<workspace>/Apps/theme.json`). Copying `theme-pack.json` to `theme.json` loads
-  the whole pack automatically. Ids that match a built-in are ignored.
+  the Additional themes automatically. Ids that match a built-in are ignored.
 - **Settings → External theme file**: point RecallStack at any JSON file of extra
-  themes, or press **Use theme pack**.
+  themes, or press **Use Additional themes**.
 
 ---
 

@@ -403,4 +403,8 @@ _Update at the end of each phase: what's done, what's half-done, gotchas._
   (not part of `tabs`, so Ctrl+1–9 and the editor document are untouched); `showView` calls
   `syncTabStripActive()`; results open via `openSearchResult()` as kept tabs (Ctrl = stay on
   results); `closeSearchTab()` clears query + buffer. Phase 6 can restyle `#search-view` as a page.
+- 3.0.0 (done): version bumped in package.json/-lock, Cargo.toml/.lock, tauri.conf.json; readme,
+  HowToUse, README, CHANGELOG, changes.md and docs/themes.md describe the v3 sidebar. theme-pack.json
+  is the "Additional" group (Omarchy removed; 4 new themes, colours unique within and across them,
+  tested). Collapsed rail shows starred documents as icons. Palette hint fixed to Ctrl+P.
 - Next: Phase 5b (tasks board with drag-and-drop status changes, task filters).

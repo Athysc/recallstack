@@ -1,6 +1,28 @@
 # Changelog
 
-## Unreleased
+## 3.0.0 — 2026-12-10
+
+### Added
+
+- Single sidebar shell: Today, Working, Tasks, Calendar, Outputs (three-level folder tree), Starred, Folders tree, Recent (count configurable 0–20), collapsible icon rail.
+- Folder pages for folders, Tasks and Working, with filter, sort, Archived toggle and list/cards layouts.
+- Search Results (N) tab; results open as their own tabs.
+- Duplicate any open file (notes, tasks, working tasks, journals, Outputs and desktop external files).
+- Settings → Tab Bar (wrap by default, or scroll); Outputs "Group by file type" toggle.
+- Four new Additional themes: Moonlit Orchard, Firefly Lagoon, Cotton Candy Sky, Lemon Sorbet Meadow.
+
+### Changed
+
+- Only Mocha Dark and Mocha Light are compiled in; the rest live in `theme-pack.json` as the "Additional" group.
+- Duplicates and name collisions take one past the highest existing "(N)" copy.
+- Status bar is taller with labelled library indicators.
+
+### Removed
+
+- Nav rows, listing modals, the task card grid and task count bar.
+- The Omarchy theme group.
+
+## Unreleased (pre-3.0)
 
 ### Removed
 

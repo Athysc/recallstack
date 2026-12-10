@@ -95,7 +95,7 @@
 #app.sb-collapsed .sidebar { padding: 8px 6px 6px; align-items: center; }
 #app.sb-collapsed .sb-brand { padding: 0; }
 #app.sb-collapsed :is(.app-title, .sb-brand-act, #btn-refresh-workspace, .sb-ws-name, .sb-ws > svg, #search-input, .sb-search-clear,
-  .sb-label, .sb-kbd, .sb-scroll > .sb-section, .sb-subtree, .sb-new) { display: none; }
+  .sb-label, .sb-kbd, .sb-scroll > .sb-section:not(#sb-pinned), .sb-subtree, .sb-new) { display: none; }
 #app.sb-collapsed .sb-ws { justify-content: center; padding: 4px 0; }
 #app.sb-collapsed .sb-search .sb-search-icon { position: static; margin: 0; width: 40px; height: 30px; place-items: center; border-radius: var(--radius-sm); }
 #app.sb-collapsed .sb-search .sb-search-icon:hover { background: var(--surface); color: var(--text); }
@@ -148,3 +148,12 @@
 .sb-subtree { display: flex; flex-direction: column; gap: 1px; padding-left: 14px; }
 .sb-subtree .tree-row { height: calc(var(--row-h) - 2px); }
 #app.sb-collapsed .sb-subtree { display: none; }
+
+/* Collapsed rail: starred documents stay reachable as icons (hover = title). */
+#app.sb-collapsed .sb-scroll { margin: 0; padding: 0 0 6px; }
+#app.sb-collapsed #sb-pinned { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
+#app.sb-collapsed #sb-pinned:not(:has(.sb-doc)) { display: none; }
+#app.sb-collapsed #sb-pinned :is(.sb-section-head, .sb-empty, .sb-doc-ws, .tree-act) { display: none; }
+#app.sb-collapsed #sb-pinned .sb-doc { justify-content: center; width: 40px; padding: 0; }
+#app.sb-collapsed #sb-pinned .sb-doc > svg { width: 16px; height: 16px; color: var(--yellow); }
+#app.sb-collapsed #sb-pinned .sb-doc.active > svg { color: var(--accent); }

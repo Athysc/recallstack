@@ -10,14 +10,15 @@ claims a given theme `id` wins.
    executable, then `<workspace>/Apps/theme.json`. Ids that collide with a
    built-in are ignored.
 3. **External theme file**: a JSON file chosen in **Settings → External theme
-   file**, merged last. **Use theme pack** loads the bundled `theme-pack.json`
-   (29 extra themes: Tokyo Night, Nord, Gruvbox, Rosé Pine, Osaka Jade, Vapor…).
+   file**, merged last. **Use Additional themes** loads the bundled `theme-pack.json`
+   (10 themes in the **Additional** group: Moonlit Orchard, Firefly Lagoon, Cotton
+   Candy Sky, Lemon Sorbet Meadow, Vapor, Superhero, Minty and their variants).
 
 The portable archives ship `theme-pack.json` beside the executable. To load it
 automatically on every machine, copy or rename it to `theme.json` there.
 
-A saved theme that is no longer available falls back to Mocha Light if it was a
-light theme in v2, otherwise Mocha Dark. RecallStack never rewrites these files.
+A saved theme that is no longer available (including the retired Omarchy themes)
+falls back to Mocha Light if it was a light theme, otherwise Mocha Dark. RecallStack never rewrites these files.
 
 ## File Format
 
@@ -67,7 +68,7 @@ Each theme has selector metadata and a CSS-variable palette:
 - Optional variables: `--btn-save-bg/-color`, `--btn-cancel-bg/-color`,
   `--btn-new-bg/-color`, `--btn-glow-idle/-hover`, `--input-glow-idle/-focus` and
   `--font-family`. Defaults are derived from the palette.
-- Every shipped theme (built-ins and the theme pack) uses a distinct colour for each
+- Every shipped theme (built-ins and the Additional themes) uses a distinct colour for each
   of the twenty base roles; no colour is reused for two roles.
 - `defaultTheme` must match one of the theme IDs (full-catalog form only).
 - A full catalog is limited to 200 themes and 1 MB; an overlay or external file to 100.

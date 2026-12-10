@@ -32,9 +32,12 @@ export const BUILTIN_THEME_CATALOG: ThemeCatalog = {
   ],
 };
 
-// v2 built-in light themes now in the theme pack: a saved choice of one of
-// these falls back to Mocha Light (not Dark) until the pack is enabled.
-export const LEGACY_LIGHT_THEME_IDS: ReadonlySet<string> = new Set(["vapor-mist", "superhero-mist", "minty", "rose-pine", "flexoki-light", "lupine", "white"]);
+// Light themes from the Additional pack, plus retired ones: a saved choice of
+// one of these falls back to Mocha Light (not Dark) when it isn't loaded.
+export const LEGACY_LIGHT_THEME_IDS: ReadonlySet<string> = new Set([
+  "vapor-mist", "superhero-mist", "minty", "cotton-candy-sky", "lemon-sorbet-meadow",
+  "rose-pine", "flexoki-light", "lupine", "white",
+]);
 
 export interface ThemeRuntimeState {
   defaultTheme: string;

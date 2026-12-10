@@ -30,14 +30,15 @@ test("built-ins are exactly Mocha Dark and Mocha Light and pass validation", () 
 
 test("the theme pack is valid, carries no dead variables and does not shadow built-ins", async () => {
   const pack = parseExternalThemeCatalog(await readFile(new URL("../../theme-pack.json", import.meta.url), "utf8"));
-  assert.ok(pack.length >= 20, `expected the full pack, got ${pack.length}`);
+  assert.equal(pack.length, 10, "Additional pack: 4 whimsical + 6 kept themes");
+  assert.ok(pack.every(theme => theme.group === "Additional"));
   const builtinIds = new Set(BUILTIN_THEME_CATALOG.themes.map(theme => theme.id));
   for (const theme of pack) {
     assert.ok(!builtinIds.has(theme.id), `${theme.id} shadows a built-in`);
     for (const key of Object.keys(theme.variables)) assert.doesNotMatch(key, /^--(appbar-|nav1-|nav2-|btn-presentation-)/, `${theme.id} ${key}`);
   }
   const packLight = pack.filter(theme => theme.mode === "light").map(theme => theme.id).sort();
-  assert.deepEqual([...LEGACY_LIGHT_THEME_IDS].sort(), packLight, "legacy light ids match the pack's light themes");
+  for (const id of packLight) assert.ok(LEGACY_LIGHT_THEME_IDS.has(id), `${id} falls back to Mocha Light`);
 });
 
 test("active-tab accents retain readable contrast in every theme", async () => {
@@ -52,6 +53,20 @@ test("no theme reuses one colour for two palette roles", async () => {
   for (const theme of await allThemes()) {
     const used = ROLES.map((role) => theme.variables[role].toLowerCase());
     assert.equal(new Set(used).size, ROLES.length, `${theme.id} repeats a colour across roles`);
+  }
+});
+
+test("the four whimsical themes never repeat a colour, within or across themes", async () => {
+  const pack = parseExternalThemeCatalog(await readFile(new URL("../../theme-pack.json", import.meta.url), "utf8"));
+  const ids = ["moonlit-orchard", "firefly-lagoon", "cotton-candy-sky", "lemon-sorbet-meadow"];
+  const themes = ids.map(id => pack.find(theme => theme.id === id)!);
+  assert.deepEqual(themes.map(theme => theme.mode), ["dark", "dark", "light", "light"]);
+  const all = themes.flatMap(theme => Object.values(theme.variables).map(value => value.toLowerCase()));
+  assert.equal(new Set(all).size, all.length);
+  for (const theme of themes) {
+    const v = theme.variables;
+    assert.ok(colorContrastRatio(v["--text"], v["--base"]) >= 12, theme.id);
+    for (const role of ROLES.slice(11)) assert.ok(colorContrastRatio(v[role], v["--base"]) >= 4.5, `${theme.id} ${role}`);
   }
 });
 

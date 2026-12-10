@@ -174,16 +174,39 @@ export default async function smoke(page) {
       const title = await page.eval(() => document.getElementById("title-input").value);
       if (!/brief/i.test(title)) throw new Error(`pinned doc did not open (title: ${title})`);
     }],
+    ["13b-collapsed-starred", async () => {
+      await page.click("#btn-return-to-tab", { wait: 400 });
+      await page.key("\\", { ctrl: true, wait: 300 });
+      const info = await page.eval(() => {
+        const row = document.querySelector("#sb-pinned-list .sb-doc");
+        const r = row?.getBoundingClientRect();
+        return { collapsed: document.getElementById("app").classList.contains("sb-collapsed"), visible: !!r && r.width > 0 && r.height > 0, label: row ? getComputedStyle(row.querySelector(".sb-label")).display : null };
+      });
+      if (!info.collapsed || !info.visible || info.label !== "none") throw new Error("collapsed starred: " + JSON.stringify(info));
+      await page.shot("13b-collapsed-rail");
+      await page.click("#sb-pinned-list .sb-doc", { wait: 600 });
+      if (!/brief/i.test(await page.eval(() => document.getElementById("title-input").value))) throw new Error("collapsed starred icon did not open the document");
+      await page.key("\\", { ctrl: true, wait: 300 });
+    }],
     ["14-theme-pack", async () => {
       const before = await page.eval(() => document.querySelectorAll("#theme-select option").length);
       if (before !== 2) throw new Error(`expected 2 built-in themes, got ${before}`);
       await page.eval(() => document.getElementById("btn-use-sample-themes").click());
-      await page.waitFor('#theme-select option[value="tokyo-night"]');
-      await page.eval(() => { const s = document.getElementById("theme-select"); s.value = "tokyo-night"; s.dispatchEvent(new Event("change")); });
+      await page.waitFor('#theme-select option[value="moonlit-orchard"]');
+      await page.eval(() => { const s = document.getElementById("theme-select"); s.value = "moonlit-orchard"; s.dispatchEvent(new Event("change")); });
       await new Promise(r => setTimeout(r, 400));
       const base = await page.eval(() => document.documentElement.style.getPropertyValue("--base").trim());
       if (!base || base === "#1e1e2e") throw new Error(`theme pack theme not applied (base ${base})`);
       await page.shot("14-theme-pack");
+      const count = await page.eval(() => document.querySelectorAll("#theme-select option").length);
+      if (count !== 12) throw new Error(`expected 2 built-in + 10 Additional themes, got ${count}`);
+      await page.key("Escape");
+      await page.click("#btn-task-listing", { wait: 600 });
+      for (const id of ["moonlit-orchard", "firefly-lagoon", "cotton-candy-sky", "lemon-sorbet-meadow"]) {
+        await page.eval((themeId) => { const s = document.getElementById("theme-select"); s.value = themeId; s.dispatchEvent(new Event("change")); }, id);
+        await new Promise(r => setTimeout(r, 300));
+        await page.shot("15-" + id);
+      }
       await page.eval(() => document.getElementById("btn-clear-external-theme").click());
       await page.waitFor('#theme-select option[value="catppuccin"]');
     }],

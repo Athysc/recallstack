@@ -22,7 +22,7 @@ npm run build:windows:portable
 npm run package:windows:portable
 ```
 
-The release directory contains a raw `.exe` and `RecallStack-<version>-windows-x86_64-portable.zip`. The ZIP contains `RecallStack.exe`, `README.txt`, `LICENSE`, `readme.md`, `changes.md`, and `theme-pack.json`. Keep them together after extraction. `readme.md` / `changes.md` are editable copies of embedded fallbacks; `theme-pack.json` holds the optional extra themes (Settings → Use theme pack, or copy it to `theme.json` to load it automatically). Signing is optional when a certificate is configured; the manifest identifies Windows artifacts as unsigned by default. Test an unsigned release from an ordinary non-administrator account because SmartScreen reputation warnings are expected.
+The release directory contains a raw `.exe` and `RecallStack-<version>-windows-x86_64-portable.zip`. The ZIP contains `RecallStack.exe`, `README.txt`, `LICENSE`, `readme.md`, `changes.md`, and `theme-pack.json`. Keep them together after extraction. `readme.md` / `changes.md` are editable copies of embedded fallbacks; `theme-pack.json` holds the optional Additional themes (Settings → Use Additional themes, or copy it to `theme.json` to load them automatically). Signing is optional when a certificate is configured; the manifest identifies Windows artifacts as unsigned by default. Test an unsigned release from an ordinary non-administrator account because SmartScreen reputation warnings are expected.
 
 If RecallStack does not open, install or repair the WebView2 Evergreen Runtime from Microsoft. The runtime is not copied beside RecallStack because the fixed-runtime distribution is much larger.
 

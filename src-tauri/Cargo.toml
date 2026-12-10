@@ -1,6 +1,6 @@
 [package]
 name = "recallstack"
-version = "2.0.0"
+version = "3.0.0"
 description = "Local-first Markdown workspace"
 authors = ["Sam Chiang <scdev@icloud.com>"]
 license-file = "../LICENSE"

@@ -2,14 +2,28 @@
 
 ---
 
-## 2026-12-09 (v3, in progress)
+## Version 3.0 — 2026-12-10
+
+Version 3 rebuilds RecallStack around a single sidebar, with folder pages,
+tabbed search results and a refreshed theme set. Details below.
+
+### Additional themes
+
+Only **Mocha Dark** and **Mocha Light** are built in. The bundled
+`theme-pack.json` is now the **Additional** group with 10 themes: four new
+whimsical palettes (**Moonlit Orchard** and **Firefly Lagoon** dark, **Cotton
+Candy Sky** and **Lemon Sorbet Meadow** light), each tuned for comfortable
+contrast and with no colour used twice, plus Vapor, Vapor Mist, Superhero,
+Superhero Mist, Minty and Minty Fog. The Omarchy themes were removed; a saved
+choice of one falls back to Mocha Light or Mocha Dark. Turn the pack on with
+**Settings → External theme file → Use Additional themes**.
 
 ### Two built-in themes, extras in a theme pack
 
 RecallStack now has two built-in themes, **Mocha Dark** (default) and
 **Mocha Light**, compiled into the app, so no theme catalog is loaded at startup.
-The other 29 themes moved to `theme-pack.json`. Turn them on with **Settings →
-External theme file → Use theme pack**, or copy the file to `theme.json` beside
+The other themes moved to `theme-pack.json`. Turn them on with **Settings →
+External theme file → Use Additional themes**, or copy the file to `theme.json` beside
 the executable. A saved theme that is no longer available falls back to Mocha
 Light or Mocha Dark, matching its mode.
 

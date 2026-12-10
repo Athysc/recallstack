@@ -8941,7 +8941,7 @@ type OpenFileOptions = { restoringLastView?: boolean; pinned?: boolean };
   function syncExternalThemeInput() {
     const source = externalThemeSource();
     externalThemePathInput.value = source === SAMPLE_EXTERNAL_THEMES
-      ? 'Bundled theme pack'
+      ? 'Bundled Additional themes'
       : (source || (externalThemeFileHandle?.name ?? ''));
     btnClearExternalTheme.disabled = !source;
   }
@@ -8981,7 +8981,7 @@ type OpenFileOptions = { restoringLastView?: boolean; pinned?: boolean };
     chooseExternalThemeFile().catch(e => toast('Could not load theme file: ' + (e?.message || e), 'error'));
   });
   btnUseSampleThemes.addEventListener('click', () => {
-    setExternalThemeSource(SAMPLE_EXTERNAL_THEMES).catch(e => toast('Could not load the theme pack: ' + (e?.message || e), 'error'));
+    setExternalThemeSource(SAMPLE_EXTERNAL_THEMES).catch(e => toast('Could not load the Additional themes: ' + (e?.message || e), 'error'));
   });
   btnClearExternalTheme.addEventListener('click', () => {
     externalThemeFileHandle = null;
