@@ -341,4 +341,18 @@ _Update at the end of each phase: what's done, what's half-done, gotchas._
   - Harness: `Emulation.setFocusEmulationEnabled` is on (without it, focus was lost after the
     resize step and keyboard steps silently did nothing). Smoke steps 12–13 cover pinning and
     opening a pin from another view.
+- Themes (between Phases 3 and 4, at Athy's request):
+  - Built-ins are only **Mocha Dark** (`catppuccin`) and **Mocha Light** (`catppuccin-latte`),
+    compiled in as `BUILTIN_THEME_CATALOG` in `src/features/themes/runtime.ts`; the startup fetch
+    of the 65 KB `builtin-themes.json` is gone.
+  - The other 29 themes live in `theme-pack.json` (repo root → `public/` via
+    `sync-desktop-assets.mjs`, shipped beside the executable by `package-release.mjs`), with 26
+    dead variables per theme stripped (`--appbar-*`, `--nav1/2-*`, `--btn-presentation-*`).
+    Settings → **Use theme pack** loads it (the stored source key is still `__bundled-sample__`).
+  - Removed: `builtin-themes.json`, `themes.json`, `external-themes.sample.json`,
+    `parseThemeCatalog`, the bundled `theme.json` fallback. `theme.json` beside the exe or in
+    `Apps/` still works as an overlay.
+  - Button/glow variables now default from the palette in `src/ui/styles/tokens.css`.
+  - Saved ids that are gone fall back via `LEGACY_LIGHT_THEME_IDS` (light → Mocha Light, else Dark).
+  - Phase 9 settings work: the theme picker only needs to show two built-ins plus any extras.
 - Next: Phase 4 (folder pages).

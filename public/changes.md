@@ -2,6 +2,23 @@
 
 ---
 
+## 2026-12-09 (v3, in progress)
+
+### Two built-in themes, extras in a theme pack
+
+RecallStack now has two built-in themes, **Mocha Dark** (default) and
+**Mocha Light**, compiled into the app, so no theme catalog is loaded at startup.
+The other 29 themes moved to `theme-pack.json`. Turn them on with **Settings →
+External theme file → Use theme pack**, or copy the file to `theme.json` beside
+the executable. A saved theme that is no longer available falls back to Mocha
+Light or Mocha Dark, matching its mode.
+
+### Pinned documents and Recent
+
+The sidebar has a **Pinned** section above Folders for documents you use all the
+time (pin with the toolbar pin button or the command palette), and a **Recent**
+section with the last five documents opened in the workspace.
+
 ## 2026-12-04
 
 ### macOS builds discontinued

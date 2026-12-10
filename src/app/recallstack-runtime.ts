@@ -11,11 +11,12 @@ import {
   regularNoteFilename,
   taskDisplayTitle,
 } from "../features/tasks/filenames";
-import { parseThemeCatalog as parseThemeConfig, parseExternalThemeCatalog, type ThemeCatalog, type ThemeDefinition } from "../features/themes/catalog";
+import { parseExternalThemeCatalog, type ThemeCatalog, type ThemeDefinition } from "../features/themes/catalog";
 import {
   applyThemeVariables,
-  FALLBACK_THEME_CATALOG,
-  FALLBACK_THEME_VARIABLES,
+  BUILTIN_THEME_CATALOG,
+  LEGACY_LIGHT_THEME_IDS,
+  MOCHA_DARK,
   installThemeOptions,
   themeRuntimeState,
 } from "../features/themes/runtime";
@@ -8677,23 +8678,20 @@ type TaskLocation = {
 
   // ── Themes ────────────────────────────────────────────────────────────────────
 
-  const FALLBACK_THEME = FALLBACK_THEME_VARIABLES;
-  const FALLBACK_THEME_CONFIG = FALLBACK_THEME_CATALOG;
-  let THEMES: Record<string, Record<string, string>> = { catppuccin: FALLBACK_THEME_VARIABLES };
-  let themeDetails: Record<string, { id: string; name: string; group: string; mode: string }> = {
-    catppuccin: { id: 'catppuccin', name: 'Catppuccin', group: 'Classics', mode: 'dark' },
-  };
-  let defaultThemeId = 'catppuccin';
+  let THEMES: Record<string, Record<string, string>> = {};
+  let themeDetails: Record<string, { id: string; name: string; group: string; mode: string }> = {};
+  let defaultThemeId = BUILTIN_THEME_CATALOG.defaultTheme;
   const appliedThemeVariables = new Set<string>();
 
   const EXTERNAL_THEME_PATH_KEY = PREFERENCE_KEYS.externalThemePath;
   const SAMPLE_EXTERNAL_THEMES = '__bundled-sample__';
-  // The catalog is three layers, merged newest-wins-nothing (first id seen wins):
-  //   1. builtinThemeCatalog — the shipped built-in set (bundled builtin-themes.json)
-  //   2. catalogOverlayDefs  — optional user additions from theme.json (sidecar /
-  //      workspace Apps/theme.json / bundled copy-me sample)
-  //   3. externalThemeDefs   — the user's chosen external theme file (Settings)
-  let builtinThemeCatalog: ThemeCatalog = FALLBACK_THEME_CATALOG;
+  // The catalog is three layers, merged first-id-wins:
+  //   1. BUILTIN_THEME_CATALOG — Mocha Dark / Mocha Light, compiled in
+  //   2. catalogOverlayDefs    — optional theme.json beside the executable or in
+  //      the workspace's Apps/ folder
+  //   3. externalThemeDefs     — the external theme file chosen in Settings
+  //      (a user file, or the bundled theme pack)
+  const builtinThemeCatalog: ThemeCatalog = BUILTIN_THEME_CATALOG;
   let catalogOverlayDefs: ThemeDefinition[] = [];
   let externalThemeDefs: ThemeDefinition[] = [];
 
@@ -8715,11 +8713,6 @@ type TaskLocation = {
     themeDetails = state.details;
     defaultThemeId = state.defaultTheme;
     installThemeOptions(themeSelect, merged);
-  }
-
-  function installThemeConfig(config: ThemeCatalog) {
-    builtinThemeCatalog = config;
-    rebuildThemeRuntime();
   }
 
   async function bundledPortableText(name: any, maxBytes = 1024 * 1024) {
@@ -8745,21 +8738,8 @@ type TaskLocation = {
     return file.text();
   }
 
-  // The shipped built-in catalog. Always the bundled builtin-themes.json — it is
-  // part of the app and cannot be replaced by a stray file in a workspace.
-  async function loadBuiltinCatalog() {
-    try {
-      installThemeConfig(parseThemeConfig(await bundledPortableText('builtin-themes.json')));
-      return true;
-    } catch (error: any) {
-      installThemeConfig(FALLBACK_THEME_CONFIG);
-      toast('Built-in theme catalog unavailable: ' + (error?.message || error), 'error');
-      return false;
-    }
-  }
-
   // Optional user additions merged on top of the built-ins: theme.json beside the
-  // executable, else <workspace>/Apps/theme.json, else the bundled copy-me sample.
+  // executable, else <workspace>/Apps/theme.json.
   // Parsed leniently (a bare array or { themes: [...] }); ids that collide with a
   // built-in are ignored.
   async function loadCatalogOverlay() {
@@ -8775,25 +8755,16 @@ type TaskLocation = {
       try {
         text = await workspaceAppText('theme.json');
       } catch {
-        source = 'bundled sample';
-        try {
-          text = await bundledPortableText('theme.json');
-        } catch {
-          catalogOverlayDefs = [];
-          rebuildThemeRuntime();
-          return;
-        }
+        catalogOverlayDefs = [];
+        rebuildThemeRuntime();
+        return;
       }
     }
     try {
-      catalogOverlayDefs = parseExternalThemeCatalog(text);
+      catalogOverlayDefs = parseExternalThemeCatalog(text!);
     } catch (error: any) {
       catalogOverlayDefs = [];
-      if (source !== 'bundled sample') {
-        toast(source + ' is invalid; ignoring it. ' + (error?.message || error), 'error');
-      } else {
-        console.warn('Bundled theme.json sample is invalid', error);
-      }
+      toast(source + ' is invalid; ignoring it. ' + (error?.message || error), 'error');
     }
     rebuildThemeRuntime();
   }
@@ -8807,7 +8778,7 @@ type TaskLocation = {
 
   async function readExternalThemeText(source: string): Promise<string | null> {
     if (source === SAMPLE_EXTERNAL_THEMES) {
-      return bundledPortableText('external-themes.sample.json');
+      return bundledPortableText('theme-pack.json');
     }
     if (window.__recallstackNative?.active) {
       if (!source) return null;
@@ -8846,15 +8817,15 @@ type TaskLocation = {
   }
 
   async function loadWorkspaceThemes() {
-    const ok = await loadBuiltinCatalog();
     await loadCatalogOverlay();
     await loadExternalThemes();
-    return ok;
+    return true;
   }
 
   function applyTheme(name: any, save = true) {
-    const resolvedName = THEMES[name] ? name : defaultThemeId;
-    const vars = THEMES[resolvedName] || FALLBACK_THEME;
+    const resolvedName = THEMES[name] ? name
+      : LEGACY_LIGHT_THEME_IDS.has(name) ? 'catppuccin-latte' : defaultThemeId;
+    const vars = THEMES[resolvedName] || MOCHA_DARK;
     const root = document.documentElement;
     const mode = themeDetails[resolvedName]?.mode === "light" ? "light" : "dark";
     applyThemeVariables(root, vars, mode, appliedThemeVariables);
@@ -8863,6 +8834,7 @@ type TaskLocation = {
   }
 
   const themeSelect = $id('theme-select');
+  rebuildThemeRuntime();
   applyTheme('catppuccin', false); // default applied immediately; workspace theme set in switchWorkspace
   themeSelect.addEventListener('change', () => applyTheme(themeSelect.value));
 
@@ -8993,7 +8965,7 @@ type TaskLocation = {
   function syncExternalThemeInput() {
     const source = externalThemeSource();
     externalThemePathInput.value = source === SAMPLE_EXTERNAL_THEMES
-      ? 'Bundled sample (Lupine, Osaka Jade)'
+      ? 'Bundled theme pack'
       : (source || (externalThemeFileHandle?.name ?? ''));
     btnClearExternalTheme.disabled = !source;
   }
@@ -9033,7 +9005,7 @@ type TaskLocation = {
     chooseExternalThemeFile().catch(e => toast('Could not load theme file: ' + (e?.message || e), 'error'));
   });
   btnUseSampleThemes.addEventListener('click', () => {
-    setExternalThemeSource(SAMPLE_EXTERNAL_THEMES).catch(e => toast('Could not load sample themes: ' + (e?.message || e), 'error'));
+    setExternalThemeSource(SAMPLE_EXTERNAL_THEMES).catch(e => toast('Could not load the theme pack: ' + (e?.message || e), 'error'));
   });
   btnClearExternalTheme.addEventListener('click', () => {
     externalThemeFileHandle = null;

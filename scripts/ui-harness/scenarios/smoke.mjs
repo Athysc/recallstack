@@ -30,6 +30,19 @@ export default async function smoke(page) {
       const title = await page.eval(() => document.getElementById("title-input").value);
       if (!/brief/i.test(title)) throw new Error(`pinned doc did not open (title: ${title})`);
     }],
+    ["14-theme-pack", async () => {
+      const before = await page.eval(() => document.querySelectorAll("#theme-select option").length);
+      if (before !== 2) throw new Error(`expected 2 built-in themes, got ${before}`);
+      await page.eval(() => document.getElementById("btn-use-sample-themes").click());
+      await page.waitFor('#theme-select option[value="tokyo-night"]');
+      await page.eval(() => { const s = document.getElementById("theme-select"); s.value = "tokyo-night"; s.dispatchEvent(new Event("change")); });
+      await new Promise(r => setTimeout(r, 400));
+      const base = await page.eval(() => document.documentElement.style.getPropertyValue("--base").trim());
+      if (!base || base === "#1e1e2e") throw new Error(`theme pack theme not applied (base ${base})`);
+      await page.shot("14-theme-pack");
+      await page.eval(() => document.getElementById("btn-clear-external-theme").click());
+      await page.waitFor('#theme-select option[value="catppuccin"]');
+    }],
     ["11-catppuccin", async () => {
       await page.eval(() => { const select = document.getElementById("theme-select"); select.value = "catppuccin"; select.dispatchEvent(new Event("change", { bubbles: true })); });
     }],

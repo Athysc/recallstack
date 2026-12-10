@@ -3,7 +3,13 @@ import { resolve } from "node:path";
 
 const workspacePath = resolve(import.meta.dirname, "../.workspace");
 const screenshotPath = resolve(import.meta.dirname, "../.visual-output/actual");
-const themeCatalog = JSON.parse(readFileSync(resolve(import.meta.dirname, "../../../builtin-themes.json"), "utf8"));
+// Built-in themes are compiled into src/features/themes/runtime.ts; read their palettes from source.
+const themeSource = readFileSync(resolve(import.meta.dirname, "../../../src/features/themes/runtime.ts"), "utf8");
+const themePalette = name => JSON.parse(themeSource.match(new RegExp(`export const ${name} = Object\\.freeze\\((\\{[\\s\\S]*?\\})\\);`))[1].replace(/,\s*}$/, "}"));
+const themeCatalog = { themes: [
+  { id: "catppuccin", variables: themePalette("MOCHA_DARK") },
+  { id: "catppuccin-latte", variables: themePalette("MOCHA_LIGHT") },
+] };
 const themeBaseColors = new Map(themeCatalog.themes.map(theme => [theme.id, theme.variables["--base"]]));
 const viewportSizes = [
   { width: 900, height: 620, tag: "compact" },

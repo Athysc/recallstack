@@ -46,30 +46,6 @@ export function parseThemeEntry(value: unknown, index: number, ids: Set<string>)
   return { id, name, group, mode: value.mode, variables };
 }
 
-export function parseThemeCatalog(text: string): ThemeCatalog {
-  if (typeof text !== "string" || text.length > 1024 * 1024) {
-    throw new Error("theme.json must be a UTF-8 JSON file smaller than 1 MB");
-  }
-  let input: unknown;
-  try {
-    input = JSON.parse(text);
-  } catch (error) {
-    throw new Error(`theme.json is not valid JSON: ${error instanceof Error ? error.message : String(error)}`);
-  }
-  if (!isRecord(input) || input.version !== 1 || !Array.isArray(input.themes)) {
-    throw new Error("theme.json must have version 1 and a themes array");
-  }
-  if (!input.themes.length || input.themes.length > 200) {
-    throw new Error("theme.json must contain between 1 and 200 themes");
-  }
-
-  const ids = new Set<string>();
-  const themes = input.themes.map((value, index) => parseThemeEntry(value, index, ids));
-  const defaultTheme = typeof input.defaultTheme === "string" ? input.defaultTheme : "";
-  if (!ids.has(defaultTheme)) throw new Error("defaultTheme must reference a theme id in the themes array");
-  return { version: 1, defaultTheme, themes };
-}
-
 /**
  * Parse a user-supplied external theme file: a JSON document that is either a
  * bare array of theme entries or `{ themes: [...] }`. `version` is optional (must

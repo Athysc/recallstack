@@ -143,7 +143,7 @@ cd RecallStack-*/
 ./recallstack
 ```
 
-Keep `readme.md`, `changes.md`, `builtin-themes.json`, and `theme.json` beside `recallstack`. The archive also includes a desktop entry and application icon under `share/`; these can be copied to the equivalent paths below `~/.local/share/` if desktop-menu integration is wanted.
+Keep `readme.md`, `changes.md`, and `theme-pack.json` beside `recallstack`. The archive also includes a desktop entry and application icon under `share/`; these can be copied to the equivalent paths below `~/.local/share/` if desktop-menu integration is wanted.
 
 #### Install as an Arch package
 
@@ -214,8 +214,7 @@ README.txt
 LICENSE
 readme.md
 changes.md
-builtin-themes.json
-theme.json
+theme-pack.json
 ```
 
 Run `RecallStack.exe`; administrator access is not required. If the application does not open, install or repair the Microsoft Edge WebView2 Evergreen Runtime. Unsigned local builds may display a Windows SmartScreen warning.
@@ -684,9 +683,9 @@ workspace; **Esc** reverts to the theme you started on. The Theme list in
 **Settings → External theme file** points RecallStack at a JSON file of extra
 themes that are merged with the built-ins. The choice persists across restarts.
 One file can define multiple themes; any theme whose `id` collides with a
-built-in one is skipped. **Use sample themes** loads the bundled **Lupine** and
-**Osaka Jade** example without picking a file. The format matches
-`builtin-themes.json` — a `themes` array (or a bare array), each entry with
+built-in one is skipped. **Use theme pack** loads the bundled `theme-pack.json`
+(29 extra themes) without picking a file. The format matches `theme-pack.json`:
+a `themes` array (or a bare array), each entry with
 `id`, `name`, `group`, `mode` (`"light"` / `"dark"`), and a `variables` map of
 the required `--base` … `--pink` six-digit hex colors. `docs/themes.md` has the
 full schema.
@@ -1170,46 +1169,33 @@ Click the **Task listing** icon in Nav Row 1, or press **Ctrl+T**, to see tasks 
 
 ## Themes
 
-Theme preference is saved **per workspace**. **31 built-in themes** ship in two groups,
-compiled into the app (`builtin-themes.json`). Every palette is fitted to RecallStack's
-fixed set of colour roles, and **no colour is reused for two different roles** in a
-theme — the background ladder is a strict light-to-dark ramp and the nine accents are
-all mutually distinct.
+Theme preference is saved **per workspace**. Two themes are built in: **Mocha Dark**
+*(default)* and **Mocha Light** ☀, based on the Catppuccin Mocha and Latte palettes.
 
-**Blazory** — Vapor *(default)*, Vapor Mist ☀, Superhero, Superhero Mist ☀, Minty ☀, Minty Fog.
+**Theme pack**: 29 more themes ship in `theme-pack.json`. Turn them on with
+**Settings → External theme file → Use theme pack**:
 
-**Omarchy** — ported from the themes in your Omarchy install (`/usr/share/omarchy/themes/`
-and `~/.config/omarchy/themes/`), keeping each theme's name:
+**Blazory**: Vapor, Vapor Mist ☀, Superhero, Superhero Mist ☀, Minty ☀, Minty Fog.
 
-| Theme | | Theme | |
-|---|---|---|---|
-| Catppuccin | dark | Ristretto | dark |
-| Catppuccin Latte ☀ | light | Osaka Jade | dark |
-| Tokyo Night | dark | Lupine ☀ | light |
-| Nord | dark | Matte Black | dark |
-| Gruvbox | dark | Miasma | dark |
-| Everforest | dark | Lumon | dark |
-| Kanagawa | dark | Hackerman | dark |
-| Rose Pine ☀ | light | Last Horizon | dark |
-| Flexoki Light ☀ | light | Retro 82 | dark |
-| Ethereal | dark | Solitude | dark |
-| Vantablack | dark | White ☀ | light |
-| Emerald Dream | dark | Supergirl | dark |
-| Wonder Woman | dark | | |
+**Omarchy**: Tokyo Night, Nord, Gruvbox, Everforest, Kanagawa, Rose Pine ☀,
+Flexoki Light ☀, Ethereal, Ristretto, Osaka Jade, Lupine ☀, Matte Black, Miasma,
+Lumon, Hackerman, Last Horizon, Retro 82, Solitude, Vantablack, White ☀,
+Emerald Dream, Supergirl, Wonder Woman.
 
-Deliberately monochrome sources (Vantablack, White, Solitude) keep their character but
-still get nine faint, distinguishable accent tints so priorities, links, and task states
-stay readable.
+Every palette uses **a distinct colour for each colour role**: the background ladder
+is a strict light-to-dark ramp and the nine accents are all mutually distinct.
+Monochrome sources (Vantablack, White, Solitude) still get nine faint accent tints
+so priorities, links and task states stay readable.
 
 ### Adding your own themes
 
-The built-in catalog can't be removed, but you can add themes on top of it two ways:
+Add themes on top of the built-ins in two ways:
 
-- **`theme.json`** — drop a JSON file beside the RecallStack executable (or at
-  `<workspace>/Apps/theme.json`). A small two-theme sample ships next to the
-  executable as a starting point. Ids that match a built-in are ignored.
-- **Settings → External theme file** — point RecallStack at any JSON file of extra
-  themes, or press **Use sample themes** to load the bundled Lupine + Osaka Jade example.
+- **`theme.json`**: put a JSON theme file beside the RecallStack executable (or at
+  `<workspace>/Apps/theme.json`). Copying `theme-pack.json` to `theme.json` loads
+  the whole pack automatically. Ids that match a built-in are ignored.
+- **Settings → External theme file**: point RecallStack at any JSON file of extra
+  themes, or press **Use theme pack**.
 
 ---
 
