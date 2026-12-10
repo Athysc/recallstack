@@ -40,7 +40,7 @@ assert.match(packageScript, /README\.txt/);
 assert.match(packageScript, /LICENSE/);
 assert.match(packageScript, /portable\/readme\.md/);
 assert.match(packageScript, /portable\/changes\.md/);
-assert.match(packageScript, /themes\.json/);
+assert.match(packageScript, /theme-pack\.json/);
 assert.match(windowsReadme, /No installation or administrator access is required/);
 assert.match(windowsReadme, /WebView2 Evergreen Runtime/);
 assert.match(workflow, /workflow_dispatch/);
